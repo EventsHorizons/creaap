@@ -4,7 +4,9 @@ import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/theme/ThemeContext';
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, onboardingCompleted, isHydrated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const onboardingCompleted = useAuthStore((s) => s.onboardingCompleted);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
   const { colors } = useTheme();
 
   if (!isHydrated) {
@@ -28,7 +30,9 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
 /** Redirect authenticated users away from login/register/welcome */
 export function RequireGuest({ children }: { children: React.ReactNode }) {
-  const { user, onboardingCompleted, isHydrated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const onboardingCompleted = useAuthStore((s) => s.onboardingCompleted);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
   const { colors } = useTheme();
 
   if (!isHydrated) {
@@ -52,7 +56,9 @@ export function RequireGuest({ children }: { children: React.ReactNode }) {
 
 /** Onboarding only for authenticated users who have not completed it */
 export function RequireOnboarding({ children }: { children: React.ReactNode }) {
-  const { user, onboardingCompleted, isHydrated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const onboardingCompleted = useAuthStore((s) => s.onboardingCompleted);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
   const { colors } = useTheme();
 
   if (!isHydrated) {

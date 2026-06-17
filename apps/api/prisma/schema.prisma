@@ -183,6 +183,7 @@ model Profile {
   badges         ProfileBadge[]
 
   @@index([username])
+  @@index([visibility, updatedAt(sort: Desc)])
 }
 
 model ReputationScore {
@@ -192,6 +193,8 @@ model ReputationScore {
   factors   Json           @default("{}")
   updatedAt DateTime       @updatedAt
   profile   Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([score(sort: Desc)])
 }
 
 model Badge {
@@ -265,6 +268,7 @@ model Post {
   comments   PostComment[]
 
   @@index([authorId, publishedAt])
+  @@index([visibility, publishedAt(sort: Desc)])
 }
 
 model PostComment {
@@ -307,6 +311,7 @@ model Swipe {
 
   @@unique([actorId, targetId, targetType])
   @@index([actorId, createdAt(sort: Desc)])
+  @@index([actorId, targetType, createdAt(sort: Desc)])
 }
 
 model Match {
@@ -320,6 +325,8 @@ model Match {
   userB User @relation("MatchUserB", fields: [userBId], references: [id], onDelete: Cascade)
 
   @@unique([userAId, userBId])
+  @@index([userAId, status, matchedAt(sort: Desc)])
+  @@index([userBId, status, matchedAt(sort: Desc)])
 }
 
 model Follow {
@@ -331,6 +338,8 @@ model Follow {
   @@unique([followerId, followingId])
   @@index([followerId])
   @@index([followingId])
+  @@index([followerId, createdAt(sort: Desc)])
+  @@index([followingId, createdAt(sort: Desc)])
 }
 
 model Save {
@@ -345,6 +354,7 @@ model Save {
 
   @@unique([userId, postId])
   @@index([userId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model Collection {
@@ -389,6 +399,8 @@ model Conversation {
   messages Message[]
 
   @@unique([userAId, userBId])
+  @@index([userAId, lastMessageAt(sort: Desc)])
+  @@index([userBId, lastMessageAt(sort: Desc)])
 }
 
 model Message {

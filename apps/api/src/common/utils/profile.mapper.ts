@@ -1,7 +1,7 @@
 import { Profile, ReputationScore } from '@prisma/client';
 
 export type ProfileWithReputation = Profile & {
-  reputation: ReputationScore | null;
+  reputation: Pick<ReputationScore, 'score' | 'tier'> | ReputationScore | null;
 };
 
 export function toProfileSummary(profile: ProfileWithReputation) {

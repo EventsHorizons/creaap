@@ -170,11 +170,17 @@ function createStyles(
 export function PremiumHeroCta({
   title,
   onPress,
+  onPressIn: onPressInExternal,
+  onPressOut: onPressOutExternal,
   loading,
   disabled,
   style,
   showArrow = true,
-}: Omit<PremiumButtonProps, 'variant' | 'size' | 'fullWidth'> & { showArrow?: boolean }) {
+}: Omit<PremiumButtonProps, 'variant' | 'size' | 'fullWidth'> & {
+  showArrow?: boolean;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
+}) {
   const { theme, isDark } = useTheme();
   const isDisabled = disabled || loading;
   const styles = useMemo(() => createHeroStyles(isDark), [isDark]);
@@ -185,8 +191,14 @@ export function PremiumHeroCta({
       <Pressable
         onPress={wrapPressForWeb(onPress)}
         disabled={isDisabled}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
+        onPressIn={() => {
+          onPressInExternal?.();
+          onPressIn();
+        }}
+        onPressOut={() => {
+          onPressOutExternal?.();
+          onPressOut();
+        }}
         accessibilityRole="button"
         accessibilityLabel={title}
         style={[styles.base, isDisabled && { opacity: 0.45 }]}
@@ -219,6 +231,7 @@ function createHeroStyles(isDark: boolean) {
       height: 52,
       paddingHorizontal: 32,
       borderRadius: 16,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: bg,

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { apiFetch } from '@/services/api';
 import { showSafeError } from '@/utils/safeError';
+import { patchFeedPostInCache } from '@/hooks/feedCache';
 import type { FeedPost, PaginatedResponse, PostType } from '@creaap/types';
 
 export interface FeedFilters {
@@ -37,7 +38,8 @@ export function useFeed(filters: FeedFilters = {}) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
-    staleTime: 20_000,
+    staleTime: 45_000,
+    gcTime: 5 * 60_000,
   });
 }
 
@@ -67,8 +69,11 @@ export function useLikePost() {
         `/interactions/posts/${postId}/like`,
         { method: like ? 'POST' : 'DELETE' },
       ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['feed'] });
+    onSuccess: (data, { postId, like }) => {
+      patchFeedPostInCache(queryClient, postId, {
+        isLiked: like,
+        likeCount: data.likeCount,
+      });
     },
     onError: (e) => showSafeError(e, 'No se pudo registrar tu me gusta'),
   });
@@ -79,9 +84,8 @@ export function useSavePost() {
   return useMutation({
     mutationFn: ({ postId, save }: { postId: string; save: boolean }) =>
       apiFetch(`/feed/${postId}/save`, { method: save ? 'POST' : 'DELETE' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['feed'] });
-      queryClient.invalidateQueries({ queryKey: ['feed', 'saved'] });
+    onSuccess: (_data, { postId, save }) => {
+      patchFeedPostInCache(queryClient, postId, { isSaved: save });
     },
     onError: (e) => showSafeError(e, 'No se pudo actualizar el guardado'),
   });
@@ -92,6 +96,7 @@ export function usePost(postId: string | undefined) {
     queryKey: ['feed', 'post', postId],
     queryFn: () => apiFetch<FeedPost>(`/feed/${postId}`),
     enabled: Boolean(postId),
+    staleTime: 30_000,
   });
 }
 

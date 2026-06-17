@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { prisma } from '../../prisma/prisma.service';
 import { toProfileSummary } from '../../common/utils/profile.mapper';
+import { profileWithReputationInclude } from '../../common/prisma/includes';
 
 @Injectable()
 export class MatchesService {
@@ -11,10 +12,11 @@ export class MatchesService {
         OR: [{ userAId: userId }, { userBId: userId }],
       },
       include: {
-        userA: { include: { profile: { include: { reputation: true } } } },
-        userB: { include: { profile: { include: { reputation: true } } } },
+        userA: { include: { profile: profileWithReputationInclude } },
+        userB: { include: { profile: profileWithReputationInclude } },
       },
       orderBy: { matchedAt: 'desc' },
+      take: 50,
     });
 
     return matches.map((m) => {

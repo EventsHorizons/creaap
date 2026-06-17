@@ -33,6 +33,8 @@ export function useDiscoverQueue() {
     queryKey: ['discovery', 'queue'],
     queryFn: () =>
       apiFetch<{ data: DiscoverCard[]; hasMore: boolean }>('/discovery/queue?limit=15'),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
   });
 }
 
@@ -69,5 +71,6 @@ export function useProfile(username: string) {
       return normalizeProfile(data);
     },
     enabled: !!username,
+    staleTime: 45_000,
   });
 }

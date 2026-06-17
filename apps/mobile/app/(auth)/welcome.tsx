@@ -1,288 +1,221 @@
 import { useMemo } from 'react';
-
-import { View, Text, StyleSheet } from 'react-native';
-
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Screen } from '@/components/ui/ScreenHeader';
-
-import { Button } from '@/components/ui/Button';
-
 import { PremiumHeroCta } from '@/components/ui/PremiumButton';
-
+import {
+  WelcomeWaveBackground,
+  useWelcomeInteractionPulse,
+} from '@/components/auth/WelcomeWaveBackground';
+import { welcomeMeshContentColors as mesh } from '@/components/auth/welcomeMeshPalette';
+import { AppIcon, TabIcons, type AppIconName } from '@/components/ui/Icon';
 import { useTheme } from '@/theme/ThemeContext';
+import { spacing, typography, layout, fonts, hairlineWidth } from '@/theme';
+import { PRODUCT } from '@/components/register/registerConstants';
 
-import { spacing, typography, radius, fonts, hairlineWidth } from '@/theme';
-
-import type { ColorPalette } from '@/theme/palettes';
-
-import { WELCOME_VALUE_PROPS, PRODUCT } from '@/components/register/registerConstants';
-
-
+const PILLARS: { label: string; icon: AppIconName }[] = [
+  { label: 'Descubre', icon: TabIcons.discover },
+  { label: 'Muestra', icon: 'image' },
+  { label: 'Colabora', icon: 'sparkles' },
+];
 
 export default function WelcomeScreen() {
-
   const router = useRouter();
-
-  const { colors } = useTheme();
-
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
-
+  const { theme } = useTheme();
+  const { pulse, bump, pressIn, pressOut } = useWelcomeInteractionPulse();
+  const styles = useMemo(() => createStyles(), []);
 
   return (
+    <Screen edges={['top', 'bottom']} style={styles.screen}>
+      <WelcomeWaveBackground pulse={pulse} />
 
-    <Screen edges={['top', 'bottom']} style={styles.container}>
-
-      <View style={styles.hero}>
-
-        <View style={styles.logo}>
-
-          <Text style={styles.logoText}>C</Text>
-
-        </View>
-
-        <Text style={styles.eyebrow}>{PRODUCT.audience}</Text>
-
-        <Text style={styles.title}>Creaap</Text>
-
-        <Text style={styles.subtitle}>{PRODUCT.pitch}</Text>
-
-        <Text style={styles.difference}>{PRODUCT.difference}</Text>
-
-
-
-        <View style={styles.valueList}>
-
-          {WELCOME_VALUE_PROPS.map((item) => (
-
-            <View key={item.title} style={styles.valueRow}>
-
-              <Text style={styles.valueTitle}>{item.title}</Text>
-
-              <Text style={styles.valueText}>{item.text}</Text>
-
+      <View style={styles.body}>
+        <Animated.View entering={FadeInDown.duration(480).springify()} style={styles.hero}>
+          <View style={styles.logoRing}>
+            <LinearGradient
+              colors={[...theme.interactiveGradient]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFillObject}
+            />
+            <View style={styles.logoInner}>
+              <Text style={styles.logoText}>C</Text>
             </View>
+          </View>
 
-          ))}
+          <Text style={styles.brand}>Creaap</Text>
+          <Text style={styles.headline}>Descubre, crea y conecta.</Text>
+          <Text style={styles.subline}>{PRODUCT.tagline}</Text>
+        </Animated.View>
 
-        </View>
+        <Animated.View entering={FadeInUp.delay(100).duration(480).springify()} style={styles.visual}>
+          <View style={styles.pillarRow}>
+            {PILLARS.map((pillar, index) => (
+              <View key={pillar.label} style={styles.pillar}>
+                <View style={styles.pillarIconWrap}>
+                  <LinearGradient
+                    colors={[
+                      `${theme.interactiveGradient[index % 3]}33`,
+                      `${theme.interactiveGradient[(index + 1) % 3]}18`,
+                    ]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFillObject}
+                  />
+                  <AppIcon name={pillar.icon} size={18} color={mesh.primary} />
+                </View>
+                <Text style={styles.pillarLabel}>{pillar.label}</Text>
+              </View>
+            ))}
+          </View>
+        </Animated.View>
 
+        <Animated.View entering={FadeInUp.delay(180).duration(480).springify()} style={styles.actions}>
+          <PremiumHeroCta
+            title="Comenzar"
+            onPress={() => {
+              bump();
+              router.push('/(auth)/register');
+            }}
+            onPressIn={pressIn}
+            onPressOut={pressOut}
+            showArrow
+          />
+          <Pressable
+            onPress={() => {
+              bump();
+              router.push('/(auth)/login');
+            }}
+            onPressIn={pressIn}
+            onPressOut={pressOut}
+            style={styles.secondaryPress}
+            accessibilityRole="link"
+            accessibilityLabel={PRODUCT.ctaLogin}
+          >
+            <Text style={styles.secondaryText}>{PRODUCT.ctaLogin}</Text>
+          </Pressable>
+          {__DEV__ ? <Text style={styles.hint}>Demo</Text> : null}
+        </Animated.View>
       </View>
-
-
-
-      <View style={styles.actions}>
-
-        <PremiumHeroCta title={PRODUCT.ctaStart} onPress={() => router.push('/(auth)/register')} />
-
-        <Button
-
-          title={PRODUCT.ctaLogin}
-
-          variant="secondary"
-
-          showArrow
-
-          onPress={() => router.push('/(auth)/login')}
-
-        />
-
-        {__DEV__ ? <Text style={styles.hint}>Demo: demo@creaap.app / demo12345</Text> : null}
-
-      </View>
-
     </Screen>
-
   );
-
 }
 
-
-
-function createStyles(colors: ColorPalette) {
-
+function createStyles() {
   return StyleSheet.create({
-
-    container: {
-
+    screen: {
+      backgroundColor: 'transparent',
+    },
+    body: {
+      flex: 1,
       paddingHorizontal: spacing.xl,
-
-      justifyContent: 'space-between',
-
       paddingBottom: spacing['2xl'],
-
+      justifyContent: 'space-between',
     },
-
     hero: {
-
       flex: 1,
-
       justifyContent: 'center',
-
       alignItems: 'center',
-
-      gap: spacing.md,
-
-      paddingHorizontal: spacing.sm,
-
+      paddingTop: spacing['2xl'],
+      gap: spacing.sm,
     },
-
-    logo: {
-
+    logoRing: {
       width: 72,
-
       height: 72,
-
-      borderRadius: radius.xl,
-
-      alignItems: 'center',
-
-      justifyContent: 'center',
-
-      marginBottom: spacing.xs,
-
-      backgroundColor: colors.bg.elevated,
-
-      borderWidth: 1,
-
-      borderColor: colors.border.subtle,
-
+      borderRadius: layout.radius.media,
+      padding: 2,
+      marginBottom: spacing.md,
+      overflow: 'hidden',
     },
-
-    logoText: {
-
-      fontSize: 36,
-
-      fontFamily: fonts.bold,
-
-      color: colors.text.primary,
-
-      letterSpacing: -1,
-
-    },
-
-    eyebrow: {
-
-      ...typography.label,
-
-      color: colors.text.muted,
-
-    },
-
-    title: {
-
-      ...typography.display,
-
-      color: colors.text.primary,
-
-      textAlign: 'center',
-
-    },
-
-    subtitle: {
-
-      ...typography.body,
-
-      color: colors.text.secondary,
-
-      textAlign: 'center',
-
-      maxWidth: 320,
-
-      lineHeight: 24,
-
-    },
-
-    difference: {
-
-      ...typography.caption,
-
-      color: colors.text.muted,
-
-      textAlign: 'center',
-
-      maxWidth: 300,
-
-      lineHeight: 18,
-
-      marginTop: -spacing.xs,
-
-    },
-
-    valueList: {
-
-      width: '100%',
-
-      maxWidth: 320,
-
-      marginTop: spacing.lg,
-
-      gap: spacing.sm,
-
-    },
-
-    valueRow: {
-
-      flexDirection: 'row',
-
-      alignItems: 'baseline',
-
-      gap: spacing.sm,
-
-      paddingVertical: spacing.sm,
-
-      paddingHorizontal: spacing.md,
-
-      borderRadius: radius.lg,
-
-      backgroundColor: colors.bg.elevated,
-
-      borderWidth: hairlineWidth,
-
-      borderColor: colors.border.subtle,
-
-    },
-
-    valueTitle: {
-
-      ...typography.caption,
-
-      fontFamily: fonts.semiBold,
-
-      color: colors.text.primary,
-
-      minWidth: 72,
-
-    },
-
-    valueText: {
-
-      ...typography.caption,
-
-      color: colors.text.secondary,
-
+    logoInner: {
       flex: 1,
-
-      lineHeight: 18,
-
+      borderRadius: layout.radius.media - 2,
+      backgroundColor: mesh.elevated,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
-    actions: { gap: spacing.sm },
-
-    hint: {
-
-      ...typography.caption,
-
-      color: colors.text.muted,
-
+    logoText: {
+      fontSize: 34,
+      fontFamily: fonts.sansBold,
+      color: mesh.primary,
+      letterSpacing: -1,
+    },
+    brand: {
+      ...typography.metadata,
+      fontFamily: fonts.sansSemiBold,
+      fontSize: 13,
+      letterSpacing: 2.4,
+      textTransform: 'uppercase',
+      color: mesh.muted,
+    },
+    headline: {
+      ...typography.display,
+      fontSize: 32,
+      lineHeight: 38,
+      letterSpacing: -0.9,
+      color: mesh.primary,
       textAlign: 'center',
-
-      marginTop: spacing.sm,
-
+      maxWidth: 300,
     },
-
+    subline: {
+      ...typography.body,
+      color: mesh.secondary,
+      textAlign: 'center',
+      maxWidth: 280,
+      lineHeight: 22,
+      marginTop: spacing.xs,
+    },
+    visual: {
+      alignItems: 'center',
+      paddingVertical: spacing.lg,
+      marginBottom: spacing.md,
+    },
+    pillarRow: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      zIndex: 1,
+    },
+    pillar: {
+      alignItems: 'center',
+      gap: spacing.sm,
+      minWidth: 88,
+    },
+    pillarIconWrap: {
+      width: 52,
+      height: 52,
+      borderRadius: layout.radius.card,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      borderWidth: hairlineWidth,
+      borderColor: mesh.border,
+      backgroundColor: mesh.elevated,
+    },
+    pillarLabel: {
+      ...typography.caption,
+      fontFamily: fonts.sansMedium,
+      color: mesh.secondary,
+    },
+    actions: {
+      gap: spacing.md,
+      width: '100%',
+    },
+    secondaryPress: {
+      alignSelf: 'center',
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    secondaryText: {
+      ...typography.bodyMedium,
+      fontSize: 15,
+      color: mesh.secondary,
+    },
+    hint: {
+      ...typography.caption,
+      color: mesh.tertiary,
+      textAlign: 'center',
+    },
   });
-
 }
-

@@ -76,6 +76,11 @@ export default function DiscoverScreen() {
 
   const cards = data?.data ?? [];
   cardsRef.current = cards;
+  const queueMetaRef = useRef({ hasMore: false, prefetchAt: 0 });
+
+  useEffect(() => {
+    queueMetaRef.current.hasMore = data?.hasMore ?? false;
+  }, [data?.hasMore]);
 
   useEffect(() => {
     if (!cards.length) return;
@@ -110,7 +115,6 @@ export default function DiscoverScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      refetch();
       const saved = Math.min(getDiscoverIndex(), Math.max(cardsRef.current.length - 1, 0));
       setIndex(saved);
       activeCardRef.current = cardsRef.current[saved] ?? cardsRef.current[0] ?? null;
@@ -125,7 +129,7 @@ export default function DiscoverScreen() {
         flushImpression(activeCardRef.current, viewStartedAtRef.current);
         setDiscoverIndex(indexRef.current);
       };
-    }, [refetch, flushImpression]),
+    }, [flushImpression]),
   );
 
   useEffect(() => {
@@ -303,8 +307,12 @@ export default function DiscoverScreen() {
       setIndex(idx);
       setDiscoverIndex(idx);
       indexRef.current = idx;
-      if (idx >= cardsRef.current.length - 2) {
-        refetch();
+      if (idx >= cardsRef.current.length - 2 && queueMetaRef.current.hasMore) {
+        const now = Date.now();
+        if (now - queueMetaRef.current.prefetchAt > 8_000) {
+          queueMetaRef.current.prefetchAt = now;
+          refetch();
+        }
       }
     },
   ).current;

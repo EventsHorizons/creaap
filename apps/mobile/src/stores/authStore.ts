@@ -70,13 +70,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     const refreshToken = await getRefreshToken();
     if (refreshToken) {
-      await apiFetch('/auth/logout', {
-        method: 'POST',
-        body: JSON.stringify({ refreshToken }),
-      }).catch(() => undefined);
+      await apiFetch(
+        '/auth/logout',
+        {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken }),
+        },
+        false,
+      ).catch(() => undefined);
     }
     await clearTokens();
-    set({ user: null, onboardingCompleted: false });
+    set({ user: null, onboardingCompleted: false, isHydrated: true });
   },
 
   hydrate: async () => {

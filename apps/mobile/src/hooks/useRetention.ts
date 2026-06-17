@@ -29,7 +29,7 @@ export function useRetentionHome(enabled = true) {
     queryFn: () => apiFetch<RetentionHome>('/retention/home'),
     enabled,
     staleTime: 60_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   });
 }
 

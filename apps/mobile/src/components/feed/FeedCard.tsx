@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react';
+import { memo, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, layout, hairlineWidth } from '@/theme';
@@ -7,37 +7,39 @@ import { SkillTags } from '@/components/ui/SkillTags';
 import { MatchReasonHint } from '@/components/discover/MatchReasonHint';
 import { fireInteractionHaptic } from '@/interactions/interactionRules';
 import { ContentActionBar } from '@/components/interactions/ContentActionBar';
-import { useLikePost, useSavePost } from '@/hooks/useFeed';
 import { useOptimisticToggle } from '@/hooks/useOptimisticToggle';
 import type { FeedPost } from '@creaap/types';
 
 export interface FeedCardProps {
   item: FeedPost;
-  onAuthor: () => void;
-  onComment: () => void;
-  onOpenPost?: () => void;
+  onAuthor: (username: string) => void;
+  onComment: (postId: string) => void;
+  onOpenPost?: (postId: string) => void;
+  onLike: (postId: string, like: boolean) => Promise<void>;
+  onSave: (postId: string, save: boolean) => Promise<void>;
 }
 
-export function FeedCard({ item, onAuthor, onComment, onOpenPost }: FeedCardProps) {
+function FeedCardInner({
+  item,
+  onAuthor,
+  onComment,
+  onOpenPost,
+  onLike,
+  onSave,
+}: FeedCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const likePost = useLikePost();
-  const savePost = useSavePost();
+  const mediaUri = item.thumbnailUrl ?? item.mediaUrl;
+  const authorUsername = item.author?.username;
 
   const { active: liked, toggle: toggleLike } = useOptimisticToggle({
     initial: item.isLiked,
-    onToggle: (next) =>
-      new Promise<void>((resolve, reject) => {
-        likePost.mutate({ postId: item.id, like: next }, { onSuccess: () => resolve(), onError: reject });
-      }),
+    onToggle: (next) => onLike(item.id, next),
   });
 
   const { active: saved, toggle: toggleSave } = useOptimisticToggle({
     initial: item.isSaved,
-    onToggle: (next) =>
-      new Promise<void>((resolve, reject) => {
-        savePost.mutate({ postId: item.id, save: next }, { onSuccess: () => resolve(), onError: reject });
-      }),
+    onToggle: (next) => onSave(item.id, next),
   });
 
   const handleLike = useCallback(async () => {
@@ -50,9 +52,21 @@ export function FeedCard({ item, onAuthor, onComment, onOpenPost }: FeedCardProp
     await toggleSave();
   }, [toggleSave]);
 
-  const body = (
-    <>
-      <Pressable style={styles.authorRow} onPress={onAuthor}>
+  const handleAuthor = useCallback(() => {
+    if (authorUsername) onAuthor(authorUsername);
+  }, [authorUsername, onAuthor]);
+
+  const handleComment = useCallback(() => {
+    onComment(item.id);
+  }, [item.id, onComment]);
+
+  const handleOpenPost = useCallback(() => {
+    onOpenPost?.(item.id);
+  }, [item.id, onOpenPost]);
+
+  return (
+    <View style={styles.card}>
+      <Pressable style={styles.authorRow} onPress={handleAuthor}>
         {item.author?.avatarUrl ? (
           <Image source={{ uri: item.author.avatarUrl }} style={styles.avatar} />
         ) : (
@@ -64,9 +78,9 @@ export function FeedCard({ item, onAuthor, onComment, onOpenPost }: FeedCardProp
         </View>
       </Pressable>
 
-      {item.mediaUrl ? (
-        <Pressable onPress={onOpenPost} disabled={!onOpenPost}>
-          <Image source={{ uri: item.mediaUrl }} style={styles.media} resizeMode="cover" />
+      {mediaUri ? (
+        <Pressable onPress={onOpenPost ? handleOpenPost : undefined} disabled={!onOpenPost}>
+          <Image source={{ uri: mediaUri }} style={styles.media} resizeMode="cover" />
         </Pressable>
       ) : null}
 
@@ -94,17 +108,32 @@ export function FeedCard({ item, onAuthor, onComment, onOpenPost }: FeedCardProp
           actions={['like', 'comment', 'share', 'save']}
           states={{ like: liked, save: saved }}
           onLike={handleLike}
-          onComment={onComment}
+          onComment={handleComment}
           onSave={handleSave}
           shareMessage={item.title ? `${item.title} · Creaap` : 'Mira esto en Creaap'}
           shareUrl={`https://creaap.app/post/${item.id}`}
         />
       </View>
-    </>
+    </View>
   );
-
-  return <View style={styles.card}>{body}</View>;
 }
+
+export const FeedCard = memo(FeedCardInner, (prev, next) => {
+  return (
+    prev.item.id === next.item.id &&
+    prev.item.isLiked === next.item.isLiked &&
+    prev.item.isSaved === next.item.isSaved &&
+    prev.item.likeCount === next.item.likeCount &&
+    prev.item.title === next.item.title &&
+    prev.item.mediaUrl === next.item.mediaUrl &&
+    prev.item.thumbnailUrl === next.item.thumbnailUrl &&
+    prev.onAuthor === next.onAuthor &&
+    prev.onComment === next.onComment &&
+    prev.onOpenPost === next.onOpenPost &&
+    prev.onLike === next.onLike &&
+    prev.onSave === next.onSave
+  );
+});
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({

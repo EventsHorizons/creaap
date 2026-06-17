@@ -1,7 +1,8 @@
 import { useMemo, useCallback, useEffect } from 'react';
-import { ScrollView, Text, StyleSheet, Alert, View } from 'react-native';
+import { ScrollView, Text, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Screen, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import {
@@ -15,10 +16,13 @@ import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
+import { confirmAsync } from '@/utils/confirm';
 
 export default function SettingsHubScreen() {
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const queryClient = useQueryClient();
+  const logout = useAuthStore((s) => s.logout);
+  const user = useAuthStore((s) => s.user);
   const { hydrate } = useSettingsPreferencesStore();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -27,19 +31,19 @@ export default function SettingsHubScreen() {
     void hydrate();
   }, [hydrate]);
 
-  const handleLogout = useCallback(() => {
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres salir?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Salir',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
-  }, [logout, router]);
+  const handleLogout = useCallback(async () => {
+    const confirmed = await confirmAsync(
+      'Cerrar sesión',
+      '¿Seguro que quieres salir?',
+      'Salir',
+      'Cancelar',
+    );
+    if (!confirmed) return;
+
+    await logout();
+    queryClient.clear();
+    router.replace('/(auth)/welcome');
+  }, [logout, queryClient, router]);
 
   return (
     <RequireAuth>

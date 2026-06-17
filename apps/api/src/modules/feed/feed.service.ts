@@ -8,6 +8,7 @@ import { toProfileSummary } from '../../common/utils/profile.mapper';
 
 import { RecommendationService } from '../recommendations/recommendation.service';
 import { BlockEnforcementService } from '../trust/block-enforcement.service';
+import { feedPostInclude } from '../../common/prisma/includes';
 
 
 
@@ -39,6 +40,8 @@ export class FeedService {
     const query = q?.trim();
 
     const activeDiscipline = discipline && discipline !== 'Todos' ? discipline : undefined;
+
+    const cursorFilter = await this.buildFeedCursorFilter(cursor);
 
 
 
@@ -118,26 +121,17 @@ export class FeedService {
 
         publishedAt: { not: null },
 
-        ...(cursor ? { id: { lt: cursor } } : {}),
+        ...cursorFilter,
 
         ...(andFilters.length > 0 ? { AND: andFilters } : {}),
 
       },
 
-      include: {
+      include: feedPostInclude(userId),
 
-        author: { include: { profile: { include: { reputation: true } } } },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
 
-        mediaAsset: true,
-
-        saves: { where: { userId }, select: { id: true } },
-        likes: { where: { userId }, select: { id: true } },
-        _count: { select: { likes: true, comments: true } },
-      },
-
-      orderBy: { publishedAt: 'desc' },
-
-      take: limit * 3,
+      take: limit * 2,
 
     });
 
@@ -190,7 +184,9 @@ export class FeedService {
 
       })),
 
-      nextCursor: hasMore ? slice[slice.length - 1]?.post.id : null,
+      nextCursor: hasMore && slice.length > 0
+        ? `${slice[slice.length - 1]!.post.publishedAt!.toISOString()}|${slice[slice.length - 1]!.post.id}`
+        : null,
 
       hasMore,
 
@@ -350,11 +346,11 @@ export class FeedService {
         ...(excludedUserIds.length ? { authorId: { notIn: excludedUserIds } } : {}),
       },
       include: {
-        author: { include: { profile: { include: { reputation: true } } } },
-        mediaAsset: true,
-        saves: { where: { userId }, select: { id: true } },
-        likes: { where: { userId }, select: { id: true } },
-        _count: { select: { likes: true, comments: true } },
+        author: feedPostInclude(userId).author,
+        mediaAsset: feedPostInclude(userId).mediaAsset,
+        saves: feedPostInclude(userId).saves,
+        likes: feedPostInclude(userId).likes,
+        _count: feedPostInclude(userId)._count,
       },
     });
     if (!post) throw new NotFoundException('Post not found');
@@ -399,11 +395,11 @@ export class FeedService {
       include: {
         post: {
           include: {
-            author: { include: { profile: { include: { reputation: true } } } },
-            mediaAsset: true,
-            saves: { where: { userId }, select: { id: true } },
-            likes: { where: { userId }, select: { id: true } },
-            _count: { select: { likes: true, comments: true } },
+            author: feedPostInclude(userId).author,
+            mediaAsset: feedPostInclude(userId).mediaAsset,
+            saves: feedPostInclude(userId).saves,
+            likes: feedPostInclude(userId).likes,
+            _count: feedPostInclude(userId)._count,
           },
         },
       },
@@ -474,6 +470,29 @@ export class FeedService {
 
     await prisma.post.delete({ where: { id: postId } });
     return { deleted: true };
+  }
+
+  private async buildFeedCursorFilter(cursor?: string): Promise<Record<string, unknown>> {
+    if (!cursor) return {};
+
+    if (cursor.includes('|')) {
+      const [iso, id] = cursor.split('|');
+      const publishedAt = new Date(iso);
+      if (Number.isNaN(publishedAt.getTime()) || !id) return {};
+      return {
+        OR: [
+          { publishedAt: { lt: publishedAt } },
+          { AND: [{ publishedAt }, { id: { lt: id } }] },
+        ],
+      };
+    }
+
+    const row = await prisma.post.findUnique({
+      where: { id: cursor },
+      select: { publishedAt: true },
+    });
+    if (!row?.publishedAt) return {};
+    return { publishedAt: { lt: row.publishedAt } };
   }
 
 }

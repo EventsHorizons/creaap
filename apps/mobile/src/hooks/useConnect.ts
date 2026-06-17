@@ -21,7 +21,9 @@ export function useMessages(conversationId: string) {
     queryKey: ['messages', conversationId],
     queryFn: () => apiFetch<Message[]>(`/chat/conversations/${conversationId}/messages`),
     enabled: !!conversationId,
-    refetchInterval: 5000,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
 }
 

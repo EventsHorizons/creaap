@@ -45,14 +45,19 @@ export class ScoringService {
           score,
           affinityScore: Math.min(99, Math.round(score)),
           reasons,
+          publishedAt: post.publishedAt?.getTime() ?? 0,
         };
       })
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
-        const aTime = a.score > 0 ? candidates.find((p) => p.id === a.postId)?.publishedAt?.getTime() ?? 0 : 0;
-        const bTime = b.score > 0 ? candidates.find((p) => p.id === b.postId)?.publishedAt?.getTime() ?? 0 : 0;
-        return bTime - aTime;
-      });
+        return b.publishedAt - a.publishedAt;
+      })
+      .map(({ postId, score, affinityScore, reasons }) => ({
+        postId,
+        score,
+        affinityScore,
+        reasons,
+      }));
   }
 
   scoreProfile(
