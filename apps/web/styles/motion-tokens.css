@@ -1,0 +1,150 @@
+/**
+ * Creaap Motion System — CSS custom properties & keyframes
+ * Cursor-grade: soft, organic, premium
+ */
+
+:root {
+  --motion-duration: 280ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-spring-stiffness: 400;
+  --motion-spring-damping: 25;
+  --motion-spring-mass: 0.8;
+
+  /* Micro-interaction offsets */
+  --motion-lift-hover: -2px;
+  --motion-scale-hover: 1.02;
+  --motion-scale-press: 0.98;
+
+  /* Glow progression */
+  --motion-glow-rest: 0 1px 2px rgba(30, 31, 37, 0.04), 0 2px 8px rgba(30, 31, 37, 0.05);
+  --motion-glow-hover: 0 2px 4px rgba(30, 31, 37, 0.06), 0 8px 24px rgba(30, 31, 37, 0.1);
+  --motion-glow-active: 0 4px 12px rgba(123, 97, 255, 0.12), 0 8px 24px rgba(30, 31, 37, 0.08);
+
+  /* Magnetic hover */
+  --motion-magnetic-max-x: 10px;
+  --motion-magnetic-max-y: 10px;
+  --motion-magnetic-glow: 0 4px 16px rgba(30, 31, 37, 0.12), 0 12px 36px rgba(123, 97, 255, 0.14);
+  --motion-magnetic-brightness: 1.04;
+  --motion-magnetic-scale: 1.02;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --motion-glow-rest: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.24);
+    --motion-glow-hover: 0 2px 4px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.32);
+    --motion-glow-active: 0 4px 12px rgba(139, 116, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* ─── Utility classes (Tailwind-compatible) ─── */
+
+@layer utilities {
+  .motion-transition {
+    transition-property: transform, opacity, box-shadow, background-color, border-color;
+    transition-duration: var(--motion-duration);
+    transition-timing-function: var(--motion-ease);
+  }
+
+  .motion-hover-lift {
+    @apply motion-transition;
+  }
+
+  .motion-hover-lift:hover {
+    transform: translateY(var(--motion-lift-hover)) scale(var(--motion-scale-hover));
+    box-shadow: var(--motion-glow-hover);
+  }
+
+  .motion-hover-lift:active {
+    transform: scale(var(--motion-scale-press));
+    box-shadow: var(--motion-glow-rest);
+  }
+
+  .motion-glow-hover {
+    @apply motion-transition;
+  }
+
+  .motion-glow-hover:hover {
+    box-shadow: var(--motion-glow-hover);
+  }
+
+  .motion-fade-in {
+    animation: motion-fade-in var(--motion-duration) var(--motion-ease) both;
+  }
+
+  .motion-fade-up {
+    animation: motion-fade-up var(--motion-duration) var(--motion-ease) both;
+  }
+
+  .motion-float {
+    animation: motion-float 4s ease-in-out infinite;
+  }
+
+  .magnetic-hover {
+    border-radius: inherit;
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes motion-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes motion-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-hover-lift:hover,
+  .motion-hover-lift:active {
+    transform: none;
+  }
+
+  .motion-fade-in,
+  .motion-fade-up,
+  .motion-float {
+    animation: none;
+  }
+}

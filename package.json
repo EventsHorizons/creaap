@@ -1,0 +1,33 @@
+{
+  "name": "creaap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Creative ecosystem for artists — discover, connect, grow",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@creaap/api",
+    "dev:mobile": "turbo run dev --filter=@creaap/mobile",
+    "dev:mobile:web": "pnpm --filter @creaap/mobile dev:web",
+    "dev:admin": "turbo run dev --filter=@creaap/admin",
+    "dev:web": "turbo run dev --filter=@creaap/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @creaap/api exec prisma generate",
+    "db:migrate": "pnpm --filter @creaap/api exec prisma migrate dev",
+    "db:push": "pnpm --filter @creaap/api exec prisma db push",
+    "db:seed": "pnpm --filter @creaap/api exec prisma db seed",
+    "db:reset-discover": "pnpm --filter @creaap/api exec ts-node prisma/reset-discover.ts",
+    "setup": "powershell -ExecutionPolicy Bypass -File scripts/setup.ps1",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  }
+}

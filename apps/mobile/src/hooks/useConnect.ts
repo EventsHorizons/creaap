@@ -1,0 +1,44 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '@/services/api';
+import type { Match, Conversation, Message, Collection } from '@creaap/types';
+
+export function useMatches() {
+  return useQuery({
+    queryKey: ['matches'],
+    queryFn: () => apiFetch<Match[]>('/matches'),
+  });
+}
+
+export function useConversations() {
+  return useQuery({
+    queryKey: ['conversations'],
+    queryFn: () => apiFetch<Conversation[]>('/chat/conversations'),
+  });
+}
+
+export function useMessages(conversationId: string) {
+  return useQuery({
+    queryKey: ['messages', conversationId],
+    queryFn: () => apiFetch<Message[]>(`/chat/conversations/${conversationId}/messages`),
+    enabled: !!conversationId,
+    refetchInterval: 5000,
+  });
+}
+
+export function useMarkConversationRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (conversationId: string) =>
+      apiFetch(`/chat/conversations/${conversationId}/read`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    },
+  });
+}
+
+export function useCollections() {
+  return useQuery({
+    queryKey: ['collections'],
+    queryFn: () => apiFetch<Collection[]>('/collections'),
+  });
+}

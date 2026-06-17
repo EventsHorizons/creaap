@@ -1,0 +1,168 @@
+/**
+ * Creaap Premium Button System — CSS custom properties
+ * Inspired by Cursor · Linear · Vercel
+ */
+
+:root {
+  /* Geometry */
+  --btn-radius: 16px;
+  --btn-radius-icon: 12px;
+  --btn-radius-fab: 9999px;
+  --btn-height-sm: 40px;
+  --btn-height-md: 48px;
+  --btn-height-lg: 56px;
+  --btn-height-hero: 52px;
+  --btn-padding-x-sm: 16px;
+  --btn-padding-x-md: 24px;
+  --btn-padding-x-lg: 28px;
+  --btn-padding-x-hero: 32px;
+  --btn-icon-size: 48px;
+  --btn-fab-size: 56px;
+
+  /* Typography */
+  --btn-font-family: var(--font-outfit, 'Outfit', system-ui, sans-serif);
+  --btn-font-weight: 600;
+  --btn-font-size-sm: 14px;
+  --btn-font-size-md: 15px;
+  --btn-font-size-lg: 16px;
+  --btn-font-size-hero: 16px;
+  --btn-letter-spacing: -0.01em;
+
+  /* Motion */
+  --btn-duration: 280ms;
+  --btn-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Focus */
+  --btn-focus-ring: 0 0 0 2px var(--color-background, #f7f4ee),
+    0 0 0 4px rgba(123, 97, 255, 0.45);
+
+  /* Light — surfaces */
+  --btn-primary-bg: #1e1f25;
+  --btn-primary-bg-hover: #2a2b33;
+  --btn-primary-fg: #f6f2ec;
+  --btn-primary-border: transparent;
+
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-bg-hover: #faf8f5;
+  --btn-secondary-fg: #1e1f25;
+  --btn-secondary-border: #e4ddd4;
+
+  --btn-outline-bg: transparent;
+  --btn-outline-bg-hover: rgba(30, 31, 37, 0.04);
+  --btn-outline-fg: #1e1f25;
+  --btn-outline-border: #e4ddd4;
+  --btn-outline-border-hover: #d4cdc4;
+
+  --btn-ghost-bg: transparent;
+  --btn-ghost-bg-hover: rgba(30, 31, 37, 0.05);
+  --btn-ghost-fg: #6c6f7a;
+  --btn-ghost-fg-hover: #1e1f25;
+
+  --btn-hero-bg: #1e1f25;
+  --btn-hero-bg-hover: #2a2b33;
+  --btn-hero-fg: #f6f2ec;
+  --btn-hero-glow: rgba(123, 97, 255, 0.35);
+
+  --btn-disabled-opacity: 0.45;
+
+  /* Shadows — soft, progressive */
+  --btn-shadow-rest:
+    0 1px 2px rgba(30, 31, 37, 0.04),
+    0 2px 8px rgba(30, 31, 37, 0.06);
+  --btn-shadow-hover:
+    0 2px 4px rgba(30, 31, 37, 0.06),
+    0 8px 24px rgba(30, 31, 37, 0.12);
+  --btn-shadow-active:
+    0 1px 2px rgba(30, 31, 37, 0.04),
+    0 2px 6px rgba(30, 31, 37, 0.08);
+  --btn-shadow-primary-hover:
+    0 4px 12px rgba(30, 31, 37, 0.18),
+    0 12px 32px rgba(30, 31, 37, 0.14);
+  --btn-shadow-hero-rest:
+    0 4px 16px rgba(30, 31, 37, 0.12),
+    0 12px 40px rgba(123, 97, 255, 0.08);
+  --btn-shadow-hero-hover:
+    0 8px 24px rgba(30, 31, 37, 0.16),
+    0 20px 48px rgba(123, 97, 255, 0.18);
+  --btn-shadow-fab:
+    0 4px 16px rgba(30, 31, 37, 0.14),
+    0 8px 32px rgba(30, 31, 37, 0.1);
+  --btn-shadow-fab-hover:
+    0 8px 24px rgba(30, 31, 37, 0.18),
+    0 16px 40px rgba(123, 97, 255, 0.12);
+
+  --btn-spinner-track: rgba(246, 242, 236, 0.25);
+  --btn-spinner-head: #f6f2ec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --btn-focus-ring: 0 0 0 2px var(--color-background, #0f1116),
+      0 0 0 4px rgba(139, 116, 255, 0.5);
+
+    --btn-primary-bg: #f6f2ec;
+    --btn-primary-bg-hover: #ffffff;
+    --btn-primary-fg: #1e1f25;
+
+    --btn-secondary-bg: #1f232d;
+    --btn-secondary-bg-hover: #262b36;
+    --btn-secondary-fg: #f6f2ec;
+    --btn-secondary-border: #2a2f3a;
+
+    --btn-outline-bg-hover: rgba(255, 255, 255, 0.06);
+    --btn-outline-fg: #f6f2ec;
+    --btn-outline-border: #2a2f3a;
+    --btn-outline-border-hover: #3a4050;
+
+    --btn-ghost-fg: #b3b7c3;
+    --btn-ghost-fg-hover: #f6f2ec;
+    --btn-ghost-bg-hover: rgba(255, 255, 255, 0.06);
+
+    --btn-hero-bg: #f6f2ec;
+    --btn-hero-bg-hover: #ffffff;
+    --btn-hero-fg: #1e1f25;
+    --btn-hero-glow: rgba(139, 116, 255, 0.4);
+
+    --btn-shadow-rest:
+      0 1px 2px rgba(0, 0, 0, 0.2),
+      0 2px 8px rgba(0, 0, 0, 0.24);
+    --btn-shadow-hover:
+      0 2px 4px rgba(0, 0, 0, 0.24),
+      0 8px 24px rgba(0, 0, 0, 0.32);
+    --btn-shadow-primary-hover:
+      0 4px 12px rgba(0, 0, 0, 0.32),
+      0 12px 32px rgba(0, 0, 0, 0.28);
+    --btn-shadow-hero-rest:
+      0 4px 16px rgba(0, 0, 0, 0.28),
+      0 12px 40px rgba(139, 116, 255, 0.12);
+    --btn-shadow-hero-hover:
+      0 8px 24px rgba(0, 0, 0, 0.36),
+      0 20px 48px rgba(139, 116, 255, 0.22);
+
+    --btn-spinner-track: rgba(30, 31, 37, 0.2);
+    --btn-spinner-head: #1e1f25;
+  }
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --btn-focus-ring: 0 0 0 2px #0f1116, 0 0 0 4px rgba(139, 116, 255, 0.5);
+  --btn-primary-bg: #f6f2ec;
+  --btn-primary-bg-hover: #ffffff;
+  --btn-primary-fg: #1e1f25;
+  --btn-secondary-bg: #1f232d;
+  --btn-secondary-bg-hover: #262b36;
+  --btn-secondary-fg: #f6f2ec;
+  --btn-secondary-border: #2a2f3a;
+  --btn-outline-bg-hover: rgba(255, 255, 255, 0.06);
+  --btn-outline-fg: #f6f2ec;
+  --btn-outline-border: #2a2f3a;
+  --btn-ghost-fg: #b3b7c3;
+  --btn-ghost-fg-hover: #f6f2ec;
+  --btn-hero-bg: #f6f2ec;
+  --btn-hero-fg: #1e1f25;
+}

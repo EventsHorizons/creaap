@@ -1,0 +1,15 @@
+node_modules
+dist
+.next
+.expo
+.expo-web-test*
+.turbo
+*.log
+.env
+.env.*
+!.env.example
+uploads
+coverage
+.DS_Store
+*.tsbuildinfo
+.cursor

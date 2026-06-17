@@ -1,0 +1,185 @@
+/**
+ * Creaap Glow System — Cursor-grade ambient illumination
+ * Subtle · diffuse · low opacity · blur 20–40px
+ */
+
+:root {
+  --glow-duration: 280ms;
+  --glow-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Ink depth — structural shadow (always present) */
+  --glow-ink-soft: rgba(30, 31, 37, 0.05);
+  --glow-ink-mid: rgba(30, 31, 37, 0.07);
+  --glow-ink-deep: rgba(30, 31, 37, 0.09);
+
+  /* Amethyst ambient — never saturated */
+  --glow-accent-soft: rgba(123, 97, 255, 0.06);
+  --glow-accent-mid: rgba(123, 97, 255, 0.09);
+  --glow-accent-focus: rgba(123, 97, 255, 0.12);
+
+  /* ─── Button ─── */
+  --glow-btn-rest:
+    0 1px 2px var(--glow-ink-soft),
+    0 2px 6px rgba(30, 31, 37, 0.04);
+  --glow-btn-hover:
+    0 2px 4px var(--glow-ink-soft),
+    0 8px 24px var(--glow-ink-mid),
+    0 20px 40px var(--glow-accent-soft);
+  --glow-btn-active:
+    0 1px 2px var(--glow-ink-soft),
+    0 4px 16px var(--glow-accent-mid);
+
+  /* ─── Card ─── */
+  --glow-card-rest:
+    0 1px 2px var(--glow-ink-soft),
+    0 4px 12px rgba(30, 31, 37, 0.04);
+  --glow-card-hover:
+    0 2px 6px var(--glow-ink-soft),
+    0 12px 28px var(--glow-ink-mid),
+    0 24px 48px var(--glow-accent-soft);
+  --glow-card-focus:
+    0 0 0 1px rgba(123, 97, 255, 0.1),
+    0 8px 24px var(--glow-accent-soft),
+    0 20px 40px rgba(123, 97, 255, 0.05);
+
+  /* ─── Input ─── */
+  --glow-input-rest:
+    0 1px 2px rgba(30, 31, 37, 0.03);
+  --glow-input-hover:
+    0 2px 8px var(--glow-ink-soft),
+    0 8px 20px rgba(30, 31, 37, 0.04);
+  --glow-input-focus:
+    0 0 0 1px rgba(123, 97, 255, 0.14),
+    0 4px 16px var(--glow-accent-soft),
+    0 16px 36px rgba(123, 97, 255, 0.07);
+
+  /* ─── Navigation ─── */
+  --glow-nav-rest: none;
+  --glow-nav-hover:
+    0 2px 8px var(--glow-ink-soft),
+    0 8px 24px var(--glow-accent-soft);
+  --glow-nav-active:
+    0 2px 6px var(--glow-ink-soft),
+    0 12px 32px var(--glow-accent-mid);
+
+  /* ─── Highlight / featured ─── */
+  --glow-highlight-rest:
+    0 2px 8px var(--glow-ink-soft),
+    0 8px 24px var(--glow-accent-soft);
+  --glow-highlight-hover:
+    0 4px 12px var(--glow-ink-mid),
+    0 16px 40px var(--glow-accent-mid),
+    0 28px 56px rgba(123, 97, 255, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glow-ink-soft: rgba(0, 0, 0, 0.22);
+    --glow-ink-mid: rgba(0, 0, 0, 0.28);
+    --glow-ink-deep: rgba(0, 0, 0, 0.34);
+
+    --glow-accent-soft: rgba(139, 116, 255, 0.08);
+    --glow-accent-mid: rgba(139, 116, 255, 0.12);
+    --glow-accent-focus: rgba(139, 116, 255, 0.16);
+
+    --glow-btn-rest:
+      0 1px 2px var(--glow-ink-soft),
+      0 2px 8px rgba(0, 0, 0, 0.2);
+    --glow-btn-hover:
+      0 2px 4px var(--glow-ink-soft),
+      0 8px 24px var(--glow-ink-mid),
+      0 20px 40px var(--glow-accent-soft);
+
+    --glow-card-hover:
+      0 2px 6px var(--glow-ink-soft),
+      0 12px 28px var(--glow-ink-mid),
+      0 24px 48px var(--glow-accent-soft);
+
+    --glow-input-focus:
+      0 0 0 1px rgba(139, 116, 255, 0.18),
+      0 4px 16px var(--glow-accent-soft),
+      0 16px 36px rgba(139, 116, 255, 0.1);
+
+    --glow-highlight-rest:
+      0 2px 8px var(--glow-ink-soft),
+      0 8px 24px var(--glow-accent-soft);
+  }
+}
+
+@layer utilities {
+  .glow-transition {
+    transition-property: box-shadow, border-color, background-color;
+    transition-duration: var(--glow-duration);
+    transition-timing-function: var(--glow-ease);
+  }
+
+  /* ─── Button glow ─── */
+  .glow-btn {
+    box-shadow: var(--glow-btn-rest);
+    @apply glow-transition;
+  }
+  .glow-btn:hover:not(:disabled) {
+    box-shadow: var(--glow-btn-hover);
+  }
+  .glow-btn:active:not(:disabled) {
+    box-shadow: var(--glow-btn-active);
+  }
+
+  /* ─── Card glow ─── */
+  .glow-card {
+    box-shadow: var(--glow-card-rest);
+    @apply glow-transition;
+  }
+  .glow-card:hover {
+    box-shadow: var(--glow-card-hover);
+  }
+  .glow-card:focus-within {
+    box-shadow: var(--glow-card-focus);
+  }
+
+  /* ─── Input glow ─── */
+  .glow-input {
+    box-shadow: var(--glow-input-rest);
+    @apply glow-transition;
+  }
+  .glow-input:hover:not(:disabled):not(:focus) {
+    box-shadow: var(--glow-input-hover);
+  }
+  .glow-input:focus {
+    box-shadow: var(--glow-input-focus);
+    outline: none;
+  }
+
+  /* ─── Navigation glow ─── */
+  .glow-nav {
+    box-shadow: var(--glow-nav-rest);
+    @apply glow-transition;
+  }
+  .glow-nav:hover {
+    box-shadow: var(--glow-nav-hover);
+  }
+  .glow-nav[data-active='true'],
+  .glow-nav[aria-current='page'] {
+    box-shadow: var(--glow-nav-active);
+  }
+
+  /* ─── Highlight / featured ─── */
+  .glow-highlight {
+    box-shadow: var(--glow-highlight-rest);
+    @apply glow-transition;
+  }
+  .glow-highlight:hover {
+    box-shadow: var(--glow-highlight-hover);
+  }
+
+  /* Persistent active state */
+  .glow-active {
+    box-shadow: var(--glow-highlight-rest);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-transition {
+    transition: none;
+  }
+}

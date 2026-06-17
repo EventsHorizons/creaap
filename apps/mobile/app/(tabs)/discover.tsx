@@ -1,0 +1,510 @@
+import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  useWindowDimensions,
+  Alert,
+  Share,
+  Platform,
+  ScrollView,
+  Text,
+} from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { DiscoverCard, ProfileSummary } from '@creaap/types';
+import { NAV } from '@/content/navigationCopy';
+import { ArtistSwipeCard } from '@/components/discover/ArtistSwipeCard';
+import { MatchModal } from '@/components/discover/MatchModal';
+import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Screen } from '@/components/ui/ScreenHeader';
+import { IconButton } from '@/components/ui/IconButton';
+import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { useDiscoverQueue, useSwipe, useDiscoverImpression } from '@/hooks/useDiscover';
+import { useSaveToCollection } from '@/hooks/useCollections';
+import { useStartConversation, useRequestCollaboration } from '@/hooks/useChatActions';
+import { useFollowProfile } from '@/interactions/useInteractions';
+import { fireInteractionHaptic } from '@/interactions/interactionRules';
+import { useTheme } from '@/theme/ThemeContext';
+import { layout } from '@/theme';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useRetentionHome } from '@/hooks/useRetention';
+import { useNotifications } from '@/hooks/useNotifications';
+import { RetentionHomePanel, RetentionWelcomeBanner } from '@/components/retention/RetentionHomePanel';
+import { DiscoverSwipeHint } from '@/components/discover/DiscoverSwipeHint';
+import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
+
+export default function DiscoverScreen() {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
+  const { height: windowHeight } = useWindowDimensions();
+  const pageHeight = windowHeight - insets.top - tabBarHeight;
+  const screenStyles = useMemo(() => createStyles(theme, insets.top), [theme, insets.top]);
+
+  const { data, isLoading, refetch, isError } = useDiscoverQueue();
+  const { data: retentionHome } = useRetentionHome();
+  const { data: notifications } = useNotifications();
+  const unreadNotifications = notifications?.filter((n) => !n.readAt).length ?? 0;
+  const hintSeen = useSettingsPreferencesStore((s) => s.discoverSwipeHintSeen);
+  const hydratePrefs = useSettingsPreferencesStore((s) => s.hydrate);
+  const setHintSeen = useSettingsPreferencesStore((s) => s.setDiscoverSwipeHintSeen);
+
+  useEffect(() => {
+    void hydratePrefs();
+  }, [hydratePrefs]);
+  const swipeMutation = useSwipe();
+  const impressionMutation = useDiscoverImpression();
+  const saveToCollection = useSaveToCollection();
+  const followProfile = useFollowProfile();
+  const startConversation = useStartConversation();
+  const requestCollaboration = useRequestCollaboration();
+  const [index, setIndex] = useState(0);
+  const [matchUser, setMatchUser] = useState<ProfileSummary | null>(null);
+  const [showMatch, setShowMatch] = useState(false);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
+  const [followedIds, setFollowedIds] = useState<Set<string>>(() => new Set());
+  const listRef = useRef<FlatList<DiscoverCard>>(null);
+  const cardsRef = useRef<DiscoverCard[]>([]);
+  const activeCardRef = useRef<DiscoverCard | null>(null);
+  const viewStartedAtRef = useRef(Date.now());
+
+  const cards = data?.data ?? [];
+  cardsRef.current = cards;
+
+  useEffect(() => {
+    if (!cards.length) return;
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      for (const card of cards) {
+        if (card.isSaved) next.add(card.profileId);
+      }
+      return next;
+    });
+    setFollowedIds((prev) => {
+      const next = new Set(prev);
+      for (const card of cards) {
+        if (card.isFollowing) next.add(card.profileId);
+      }
+      return next;
+    });
+  }, [cards]);
+
+  const flushImpression = useCallback(
+    (card: DiscoverCard | null, startedAt: number) => {
+      if (!card) return;
+      const dwellMs = Date.now() - startedAt;
+      if (dwellMs >= 800) {
+        impressionMutation.mutate({ profileId: card.profileId, dwellMs });
+      }
+    },
+    [impressionMutation],
+  );
+
+  const getActiveDwellMs = useCallback(() => Date.now() - viewStartedAtRef.current, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+      setIndex(0);
+      viewStartedAtRef.current = Date.now();
+      activeCardRef.current = cardsRef.current[0] ?? null;
+
+      return () => {
+        flushImpression(activeCardRef.current, viewStartedAtRef.current);
+      };
+    }, [refetch, flushImpression]),
+  );
+
+  useEffect(() => {
+    if (cards[0] && !activeCardRef.current) {
+      activeCardRef.current = cards[0];
+      viewStartedAtRef.current = Date.now();
+    }
+  }, [cards]);
+
+  const registerSwipe = useCallback(
+    async (card: DiscoverCard, direction: 'RIGHT_PROFILE_LIKE' | 'LEFT_CONTENT_INTEREST') => {
+      const dwellMs = getActiveDwellMs();
+      flushImpression(card, viewStartedAtRef.current);
+      await fireInteractionHaptic(
+        direction === 'RIGHT_PROFILE_LIKE' ? 'swipe_right' : 'swipe_left',
+      );
+      try {
+        const result = await swipeMutation.mutateAsync({
+          targetId: card.profileId,
+          targetType: 'PROFILE',
+          direction,
+          dwellMs,
+        });
+        if (result.isMatch) {
+          setMatchUser({
+            id: card.profileId,
+            userId: card.userId,
+            username: card.username,
+            displayName: card.displayName,
+            bio: card.bio,
+            location: card.location,
+            avatarUrl: card.avatarUrl,
+            coverUrl: card.coverUrl,
+            introVideoUrl: card.introVideoUrl,
+            disciplines: card.disciplines,
+            skills: [],
+            reputationScore: 0,
+            reputationTier: 'EMERGING',
+            isVerified: false,
+          });
+          setShowMatch(true);
+        }
+      } catch {
+        Alert.alert(
+          'Error',
+          'No se pudo registrar tu acción. Comprueba la conexión e inténtalo de nuevo.',
+        );
+      }
+    },
+    [swipeMutation, flushImpression, getActiveDwellMs],
+  );
+
+  const handleFollow = useCallback(
+    (card: DiscoverCard) => {
+      const already = followedIds.has(card.profileId);
+      const nextFollow = !already;
+      setFollowedIds((prev) => {
+        const next = new Set(prev);
+        if (nextFollow) next.add(card.profileId);
+        else next.delete(card.profileId);
+        return next;
+      });
+      followProfile.mutate(
+        { profileId: card.profileId, follow: nextFollow },
+        {
+          onError: () => {
+            setFollowedIds((prev) => {
+              const next = new Set(prev);
+              if (already) next.add(card.profileId);
+              else next.delete(card.profileId);
+              return next;
+            });
+          },
+        },
+      );
+    },
+    [followedIds, followProfile],
+  );
+
+  const handleSave = useCallback(
+    (card: DiscoverCard) => {
+      const already = savedIds.has(card.profileId);
+      const nextSave = !already;
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (nextSave) next.add(card.profileId);
+        else next.delete(card.profileId);
+        return next;
+      });
+      saveToCollection.mutate(
+        {
+          profileId: card.profileId,
+          mediaUrl: card.coverUrl ?? card.avatarUrl ?? undefined,
+          save: nextSave,
+        },
+        {
+          onError: () => {
+            setSavedIds((prev) => {
+              const next = new Set(prev);
+              if (already) next.add(card.profileId);
+              else next.delete(card.profileId);
+              return next;
+            });
+          },
+        },
+      );
+    },
+    [savedIds, saveToCollection],
+  );
+
+  const handleCollaborate = useCallback(
+    (card: DiscoverCard) => {
+      if (!card.userId) {
+        Alert.alert('No disponible', 'No se pudo enviar la propuesta.');
+        return;
+      }
+      requestCollaboration.mutate(card.userId);
+    },
+    [requestCollaboration],
+  );
+
+  const handleShare = useCallback(async (card: DiscoverCard) => {
+    await fireInteractionHaptic('share');
+    const discipline = card.disciplines[0] ?? 'creativo';
+    try {
+      await Share.share({
+        message: `${card.displayName} · ${discipline} en Creaap`,
+        url: Platform.OS === 'ios' ? `https://creaap.app/profile/${card.username}` : undefined,
+      });
+    } catch {
+      // user dismissed
+    }
+  }, []);
+
+  const handleMatchMessage = () => {
+    if (!matchUser?.userId) {
+      Alert.alert('No disponible', 'No se pudo abrir el chat.');
+      setShowMatch(false);
+      return;
+    }
+    setShowMatch(false);
+    startConversation.mutate(matchUser.userId);
+  };
+
+  const handleMatchCollaborate = () => {
+    if (!matchUser?.userId) {
+      Alert.alert('No disponible', 'No se pudo enviar la propuesta.');
+      setShowMatch(false);
+      return;
+    }
+    setShowMatch(false);
+    requestCollaboration.mutate(matchUser.userId);
+  };
+
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
+      const idx = viewableItems[0]?.index;
+      if (idx == null) return;
+
+      const nextCard = cardsRef.current[idx] ?? null;
+      const prevCard = activeCardRef.current;
+      if (prevCard && nextCard && prevCard.profileId !== nextCard.profileId) {
+        const startedAt = viewStartedAtRef.current;
+        const dwellMs = Date.now() - startedAt;
+        if (dwellMs >= 800) {
+          impressionMutation.mutate({ profileId: prevCard.profileId, dwellMs });
+        }
+      }
+
+      if (nextCard) {
+        activeCardRef.current = nextCard;
+        viewStartedAtRef.current = Date.now();
+      }
+
+      setIndex(idx);
+      if (idx >= cardsRef.current.length - 2) {
+        refetch();
+      }
+    },
+  ).current;
+
+  const floatingSearch = (
+    <View style={screenStyles.topOverlay} pointerEvents="box-none">
+      {retentionHome && retentionHome.checkIn.streak > 1 ? (
+        <View style={screenStyles.streakPill}>
+          <AppIcon name={TabIcons.sparkles} size={12} color="#F6F2EC" />
+          <Text style={screenStyles.streakText}>{retentionHome.checkIn.streak}</Text>
+        </View>
+      ) : null}
+      <View style={screenStyles.topOverlayActions}>
+        <IconButton
+          onPress={() => router.push('/(tabs)/notifications')}
+          accessibilityLabel="Notificaciones"
+          style={screenStyles.topOverlayButton}
+        >
+          <AppIcon name="bell" size={17} color="#F6F2EC" />
+          {unreadNotifications > 0 ? <View style={screenStyles.notifDot} /> : null}
+        </IconButton>
+        <IconButton
+          onPress={() => router.push('/search')}
+          accessibilityLabel="Buscar"
+          style={screenStyles.topOverlayButton}
+        >
+          <AppIcon name={TabIcons.search} size={17} color="#F6F2EC" />
+        </IconButton>
+      </View>
+    </View>
+  );
+
+  if (isLoading) {
+    return (
+      <Screen edges={['top']} style={screenStyles.screen}>
+        {floatingSearch}
+        <LoadingSkeleton variant="card" />
+      </Screen>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Screen edges={['top']} style={screenStyles.screen}>
+        {floatingSearch}
+        <EmptyState
+          iconName={TabIcons.discover}
+          title="Error al cargar"
+          description="No pudimos conectar con el servidor. Revisa tu conexión."
+          actionLabel="Reintentar"
+          onAction={() => refetch()}
+        />
+      </Screen>
+    );
+  }
+
+  if (cards.length === 0) {
+    return (
+      <Screen edges={['top']} style={screenStyles.screen}>
+        {floatingSearch}
+        <ScrollView contentContainerStyle={screenStyles.emptyScroll}>
+          {retentionHome ? (
+            <>
+              <RetentionWelcomeBanner home={retentionHome} compact />
+              <RetentionHomePanel home={retentionHome} showWelcome={false} />
+            </>
+          ) : null}
+          <EmptyState
+            iconName={TabIcons.discover}
+            title="No hay perfiles nuevos"
+            description="Vuelve mañana o revisa tu selección de hoy. Creativos afines aparecen según tu estilo."
+            actionLabel={NAV.goFeed}
+            onAction={() => router.push('/(tabs)/feed')}
+          />
+        </ScrollView>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen edges={['top']} style={screenStyles.screen}>
+      {floatingSearch}
+      {retentionHome?.checkIn.welcomeMessage ? (
+        <View style={screenStyles.welcomeOverlay} pointerEvents="none">
+          <RetentionWelcomeBanner home={retentionHome} compact />
+        </View>
+      ) : null}
+
+      {!hintSeen && cards.length > 0 ? (
+        <DiscoverSwipeHint onDismiss={() => setHintSeen(true)} />
+      ) : null}
+
+      <FlatList
+        ref={listRef}
+        data={cards}
+        keyExtractor={(item) => item.id}
+        pagingEnabled
+        snapToInterval={pageHeight}
+        decelerationRate="fast"
+        showsVerticalScrollIndicator={false}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 72 }}
+        maxToRenderPerBatch={2}
+        windowSize={3}
+        getItemLayout={(_, itemIndex) => ({
+          length: pageHeight,
+          offset: pageHeight * itemIndex,
+          index: itemIndex,
+        })}
+        onScrollToIndexFailed={(info) => {
+          listRef.current?.scrollToOffset({
+            offset: info.averageItemLength * info.index,
+            animated: true,
+          });
+        }}
+        renderItem={({ item, index: itemIndex }) => (
+          <View style={{ height: pageHeight }}>
+            <ArtistSwipeCard
+              card={item}
+              isActive={itemIndex === index}
+              onSwipeRight={() => registerSwipe(item, 'RIGHT_PROFILE_LIKE')}
+              onSwipeLeft={() => registerSwipe(item, 'LEFT_CONTENT_INTEREST')}
+              onTap={() => router.push(`/profile/${item.username}`)}
+              onLongPress={() => router.push(`/profile/${item.username}`)}
+              onFollow={() => handleFollow(item)}
+              onSave={() => handleSave(item)}
+              onCollaborate={() => handleCollaborate(item)}
+              onShare={() => handleShare(item)}
+              isSaved={savedIds.has(item.profileId)}
+              isFollowing={followedIds.has(item.profileId)}
+            />
+          </View>
+        )}
+      />
+
+      <MatchModal
+        visible={showMatch}
+        matchedUser={matchUser}
+        onClose={() => setShowMatch(false)}
+        onMessage={handleMatchMessage}
+        onCollaborate={handleMatchCollaborate}
+      />
+    </Screen>
+  );
+}
+
+function createStyles(theme: import('@/theme/palettes').SemanticTheme, topInset: number) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      paddingBottom: 0,
+      backgroundColor: theme.background,
+    },
+    searchFab: {
+      position: 'absolute',
+      top: topInset + layout.space.sm,
+      right: layout.space.md,
+      zIndex: 20,
+    },
+    topOverlay: {
+      position: 'absolute',
+      top: topInset + layout.space.sm,
+      left: layout.space.md,
+      right: layout.space.md,
+      zIndex: 20,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    topOverlayActions: {
+      flexDirection: 'row',
+      gap: layout.space.sm,
+      marginLeft: 'auto',
+    },
+    streakPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    },
+    streakText: {
+      color: '#F6F2EC',
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    notifDot: {
+      position: 'absolute',
+      top: 6,
+      right: 6,
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: '#E8A598',
+    },
+    welcomeOverlay: {
+      position: 'absolute',
+      top: topInset + 52,
+      left: 0,
+      right: 0,
+      zIndex: 15,
+    },
+    emptyScroll: {
+      paddingTop: layout.space['2xl'],
+      paddingBottom: layout.space['2xl'],
+    },
+    topOverlayButton: {
+      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+    },
+  });
+}
