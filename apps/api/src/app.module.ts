@@ -52,11 +52,15 @@ import { CollaborationsModule } from './modules/collaborations/collaborations.mo
 
 import { TrustModule } from './modules/trust/trust.module';
 
+import { EmailModule } from './modules/email/email.module';
+
 @Module({
 
   imports: [
 
     ConfigModule.forRoot({ isGlobal: true }),
+
+    EmailModule,
 
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
 

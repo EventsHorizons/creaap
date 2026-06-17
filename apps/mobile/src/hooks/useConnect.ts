@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/services/api';
-import type { Match, Conversation, Message, Collection } from '@creaap/types';
+import type { Match, Conversation, Message, Collection, CollectionDetail } from '@creaap/types';
 
 export function useMatches() {
   return useQuery({
@@ -40,5 +40,13 @@ export function useCollections() {
   return useQuery({
     queryKey: ['collections'],
     queryFn: () => apiFetch<Collection[]>('/collections'),
+  });
+}
+
+export function useCollectionDetail(collectionId: string | undefined) {
+  return useQuery({
+    queryKey: ['collections', collectionId],
+    queryFn: () => apiFetch<CollectionDetail>(`/collections/${collectionId}`),
+    enabled: Boolean(collectionId),
   });
 }

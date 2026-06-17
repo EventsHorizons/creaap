@@ -7,6 +7,7 @@ import { prisma } from '../../prisma/prisma.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { Profile, ReputationScore } from '@prisma/client';
 import { toProfileSummary } from '../../common/utils/profile.mapper';
+import { EmailService } from '../email/email.service';
 
 type ProfileWithReputation = (Profile & { reputation: ReputationScore | null }) | null;
 
@@ -15,6 +16,7 @@ export class AuthService {
   constructor(
     private jwt: JwtService,
     private config: ConfigService,
+    private email: EmailService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -112,6 +114,18 @@ export class AuthService {
     await prisma.passwordResetToken.create({
       data: { userId: user.id, token, expiresAt },
     });
+
+    const resetBase = this.config.get(
+      'RESET_PASSWORD_BASE_URL',
+      'http://localhost:8081/(auth)/reset-password',
+    );
+    const resetUrl = `${resetBase.replace(/\/$/, '')}?token=${encodeURIComponent(token)}`;
+
+    try {
+      await this.email.sendPasswordReset(user.email, resetUrl);
+    } catch {
+      throw new ServiceUnavailableException('No se pudo enviar el email de recuperación');
+    }
 
     const isDev = this.config.get('NODE_ENV') !== 'production';
     return {

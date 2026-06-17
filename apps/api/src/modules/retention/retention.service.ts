@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { prisma } from '../../prisma/prisma.service';
 import { RecommendationService } from '../recommendations/recommendation.service';
 import { BlockEnforcementService } from '../trust/block-enforcement.service';
@@ -51,7 +51,7 @@ export class RetentionService {
       where: { id: userId },
       select: { lastActiveAt: true, activeStreak: true, lastStreakAt: true },
     });
-    if (!user) throw new Error('User not found');
+    if (!user) throw new NotFoundException('User not found');
 
     const now = new Date();
     const today = startOfDay(now);
@@ -141,7 +141,7 @@ export class RetentionService {
       where: { id: userId },
       select: { lastActiveAt: true, activeStreak: true, lastStreakAt: true },
     });
-    if (!user) throw new Error('User not found');
+    if (!user) throw new NotFoundException('User not found');
 
     const hoursAway = user.lastActiveAt
       ? (Date.now() - user.lastActiveAt.getTime()) / 3_600_000
@@ -214,7 +214,7 @@ export class RetentionService {
         id: 'notifications',
         label: 'Ver actividad',
         reason: `${summary.unreadNotifications} sin leer`,
-        route: '/notifications',
+        route: '/(tabs)/notifications',
       });
     }
 
@@ -223,7 +223,7 @@ export class RetentionService {
         id: 'saved',
         label: 'Tus guardados',
         reason: `${summary.savedCount} referencias`,
-        route: '/(tabs)/library',
+        route: '/library',
       });
     }
 

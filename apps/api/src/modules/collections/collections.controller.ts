@@ -13,6 +13,11 @@ export class CollectionsController {
     return this.collections.list(user.sub);
   }
 
+  @Get(':id')
+  getById(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.collections.getById(user.sub, id);
+  }
+
   @Post(':id/items')
   addItem(
     @CurrentUser() user: JwtPayload,

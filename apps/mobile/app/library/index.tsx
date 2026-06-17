@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, Pressable, Image } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Screen } from '@/components/ui/ScreenHeader';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -10,12 +10,12 @@ import { RequireAuth } from '@/components/auth/RequireAuth';
 import { useCollections } from '@/hooks/useConnect';
 import { useSavedPosts } from '@/hooks/useRetention';
 import { SavedHighlightsRail } from '@/components/retention/RetentionHomePanel';
-import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, shadow, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { NAV } from '@/content/navigationCopy';
 import { useSafeGoBack } from '@/navigation/safeGoBack';
+import type { Collection } from '@creaap/types';
 
 function LibraryContent() {
   const router = useRouter();
@@ -24,16 +24,18 @@ function LibraryContent() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { data: collections, isLoading, isError, refetch } = useCollections();
   const { data: savedPosts } = useSavedPosts(8);
-  const user = useAuthStore((s) => s.user);
+
+  const openCollection = useCallback(
+    (collection: Collection) => {
+      router.push(`/library/${collection.id}` as Href);
+    },
+    [router],
+  );
 
   if (isLoading) {
     return (
       <Screen edges={['top', 'bottom']} style={styles.screen}>
-        <LibraryHeader
-          onBack={safeBack}
-          onOpportunities={() => router.push('/opportunities')}
-          onProfile={user?.profile ? () => router.push(`/profile/${user.profile!.username}`) : undefined}
-        />
+        <LibraryHeader onBack={safeBack} onOpportunities={() => router.push('/opportunities')} />
         <LoadingSkeleton variant="list" />
       </Screen>
     );
@@ -42,11 +44,7 @@ function LibraryContent() {
   if (isError) {
     return (
       <Screen edges={['top', 'bottom']} style={styles.screen}>
-        <LibraryHeader
-          onBack={safeBack}
-          onOpportunities={() => router.push('/opportunities')}
-          onProfile={user?.profile ? () => router.push(`/profile/${user.profile!.username}`) : undefined}
-        />
+        <LibraryHeader onBack={safeBack} onOpportunities={() => router.push('/opportunities')} />
         <EmptyState
           iconName={TabIcons.library}
           title="Error al cargar"
@@ -60,11 +58,7 @@ function LibraryContent() {
 
   return (
     <Screen edges={['top', 'bottom']} style={styles.screen}>
-      <LibraryHeader
-        onBack={safeBack}
-        onOpportunities={() => router.push('/opportunities')}
-        onProfile={user?.profile ? () => router.push(`/profile/${user.profile!.username}`) : undefined}
-      />
+      <LibraryHeader onBack={safeBack} onOpportunities={() => router.push('/opportunities')} />
 
       {!collections?.length && !savedPosts?.data?.length ? (
         <EmptyState
@@ -92,7 +86,7 @@ function LibraryContent() {
             ) : null
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <Pressable style={styles.card} onPress={() => openCollection(item)}>
               <View style={styles.covers}>
                 {[0, 1, 2, 3].map((i) => (
                   <View key={i} style={styles.coverCell}>
@@ -112,7 +106,7 @@ function LibraryContent() {
                   {item.itemCount} elementos · {item.type.toLowerCase()}
                 </Text>
               </View>
-            </View>
+            </Pressable>
           )}
         />
       )}
@@ -123,11 +117,9 @@ function LibraryContent() {
 function LibraryHeader({
   onBack,
   onOpportunities,
-  onProfile,
 }: {
   onBack: () => void;
   onOpportunities: () => void;
-  onProfile?: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -138,16 +130,9 @@ function LibraryHeader({
         <IconButton onPress={onBack} accessibilityLabel="Volver">
           <AppIcon name={TabIcons.back} size={18} />
         </IconButton>
-        <View style={styles.headerLinks}>
-          <Pressable onPress={onOpportunities} hitSlop={8}>
-            <Text style={styles.link}>Oportunidades</Text>
-          </Pressable>
-          {onProfile ? (
-            <Pressable onPress={onProfile} hitSlop={8}>
-              <Text style={styles.link}>Mi perfil</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <Pressable onPress={onOpportunities} hitSlop={8}>
+          <Text style={styles.link}>Oportunidades</Text>
+        </Pressable>
       </View>
       <View>
         <Text style={styles.eyebrow}>Colecciones</Text>
@@ -184,7 +169,6 @@ function createStyles(colors: ColorPalette) {
     },
     eyebrow: { ...typography.label, color: colors.text.muted },
     title: { ...typography.h1, color: colors.text.primary },
-    headerLinks: { flexDirection: 'row', gap: spacing.lg },
     link: { ...typography.caption, fontFamily: fonts.medium, color: colors.text.secondary },
     list: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing['2xl'] },
     emptyCollections: {

@@ -340,6 +340,57 @@ export class FeedService {
 
   }
 
+  async getPostById(userId: string, postId: string) {
+    const excludedUserIds = await this.blockEnforcement.getExcludedUserIds(userId);
+    const post = await prisma.post.findFirst({
+      where: {
+        id: postId,
+        visibility: 'PUBLIC',
+        publishedAt: { not: null },
+        ...(excludedUserIds.length ? { authorId: { notIn: excludedUserIds } } : {}),
+      },
+      include: {
+        author: { include: { profile: { include: { reputation: true } } } },
+        mediaAsset: true,
+        saves: { where: { userId }, select: { id: true } },
+        likes: { where: { userId }, select: { id: true } },
+        _count: { select: { likes: true, comments: true } },
+      },
+    });
+    if (!post) throw new NotFoundException('Post not found');
+
+    const ranked = await this.recommendations.rankFeedPosts(userId, [post]);
+    const { post: rankedPost, affinityScore, matchReasons } = ranked[0] ?? {
+      post,
+      affinityScore: undefined,
+      matchReasons: undefined,
+    };
+
+    return {
+      id: rankedPost.id,
+      authorId: rankedPost.authorId,
+      author: rankedPost.author.profile
+        ? toProfileSummary({
+            ...rankedPost.author.profile,
+            reputation: rankedPost.author.profile.reputation,
+          })
+        : null,
+      type: rankedPost.type,
+      title: rankedPost.title,
+      body: rankedPost.body,
+      mediaUrl: rankedPost.mediaAsset?.url ?? null,
+      thumbnailUrl: rankedPost.mediaAsset?.thumbnailUrl ?? null,
+      tags: rankedPost.tags,
+      createdAt: rankedPost.createdAt.toISOString(),
+      likeCount: rankedPost._count.likes,
+      commentCount: rankedPost._count.comments,
+      isLiked: rankedPost.likes.length > 0,
+      isSaved: rankedPost.saves.length > 0,
+      affinityScore,
+      matchReasons,
+    };
+  }
+
   async getSavedPosts(userId: string, limit = 20) {
     const saves = await prisma.save.findMany({
       where: { userId, postId: { not: null } },

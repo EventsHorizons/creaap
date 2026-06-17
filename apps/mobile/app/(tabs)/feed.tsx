@@ -1,17 +1,15 @@
 import { useMemo, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl, ActivityIndicator } from 'react-native';
 
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 
 import { Screen } from '@/components/ui/ScreenHeader';
 
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 
 import { EmptyState } from '@/components/ui/EmptyState';
-
-import { SkillTags } from '@/components/ui/SkillTags';
 
 import { AppIcon, TabIcons } from '@/components/ui/Icon';
 
@@ -21,7 +19,7 @@ import { FeedFilterRail } from '@/components/feed/FeedFilterRail';
 import type { FeedDisciplineFilter } from '@/components/feed/constants';
 import { NAV } from '@/content/navigationCopy';
 
-import { useFeed, useSavePost, useLikePost } from '@/hooks/useFeed';
+import { useFeed } from '@/hooks/useFeed';
 
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -31,17 +29,12 @@ import { RetentionHomePanel } from '@/components/retention/RetentionHomePanel';
 
 import { useTheme } from '@/theme/ThemeContext';
 
-import { spacing, typography, radius, layout, hairlineWidth } from '@/theme';
+import { spacing, typography, layout, hairlineWidth } from '@/theme';
 
 import type { ColorPalette } from '@/theme/palettes';
 
-import { MatchReasonHint } from '@/components/discover/MatchReasonHint';
-import { fireInteractionHaptic } from '@/interactions/interactionRules';
-import { ContentActionBar } from '@/components/interactions/ContentActionBar';
+import { FeedCard } from '@/components/feed/FeedCard';
 import { PostCommentsSheet } from '@/components/social/PostCommentsSheet';
-import type { FeedPost } from '@creaap/types';
-
-
 
 export default function FeedScreen() {
   const router = useRouter();
@@ -242,6 +235,7 @@ export default function FeedScreen() {
                 item={item}
                 onAuthor={() => item.author && router.push(`/profile/${item.author.username}`)}
                 onComment={() => setCommentsPost({ id: item.id, title: item.title })}
+                onOpenPost={() => router.push(`/post/${item.id}` as Href)}
               />
 
             </Animated.View>
@@ -263,138 +257,6 @@ export default function FeedScreen() {
 
 
 
-function FeedCard({
-  item,
-  onAuthor,
-  onComment,
-}: {
-  item: FeedPost;
-  onAuthor: () => void;
-  onComment: () => void;
-}) {
-
-  const { colors } = useTheme();
-
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
-  const likePost = useLikePost();
-  const savePost = useSavePost();
-
-  const [liked, setLiked] = useState(item.isLiked);
-  const [saved, setSaved] = useState(item.isSaved);
-
-  const handleLike = useCallback(async () => {
-    const prev = liked;
-    const next = !prev;
-    await fireInteractionHaptic('like');
-    setLiked(next);
-    likePost.mutate(
-      { postId: item.id, like: next },
-      { onError: () => setLiked(prev) },
-    );
-  }, [item.id, liked, likePost]);
-
-  const handleSave = useCallback(async () => {
-    const prev = saved;
-    const next = !prev;
-    await fireInteractionHaptic('save');
-    setSaved(next);
-    savePost.mutate(
-      { postId: item.id, save: next },
-      { onError: () => setSaved(prev) },
-    );
-  }, [item.id, saved, savePost]);
-
-
-
-  return (
-
-    <View style={styles.card}>
-
-      <Pressable style={styles.authorRow} onPress={onAuthor}>
-
-        {item.author?.avatarUrl ? (
-
-          <Image source={{ uri: item.author.avatarUrl }} style={styles.avatar} />
-
-        ) : (
-
-          <View style={[styles.avatar, styles.avatarPh]} />
-
-        )}
-
-        <View>
-
-          <Text style={styles.authorName}>{item.author?.displayName ?? 'Creativo'}</Text>
-
-          <Text style={styles.authorMeta}>{item.author?.disciplines[0] ?? ''}</Text>
-
-        </View>
-
-      </Pressable>
-
-
-
-      {item.mediaUrl ? (
-
-        <Image source={{ uri: item.mediaUrl }} style={styles.media} resizeMode="cover" />
-
-      ) : null}
-
-
-
-      {item.title ? <Text style={styles.postTitle}>{item.title}</Text> : null}
-
-      {item.body ? (
-
-        <Text style={styles.postBody} numberOfLines={3}>
-
-          {item.body}
-
-        </Text>
-
-      ) : null}
-
-
-
-      {item.tags.length > 0 ? (
-
-        <View style={styles.tags}>
-
-          <SkillTags tags={item.tags} />
-
-        </View>
-
-      ) : null}
-
-      {item.matchReasons && item.matchReasons.length > 0 ? (
-        <View style={styles.reasonHint}>
-          <MatchReasonHint reasons={item.matchReasons} />
-        </View>
-      ) : null}
-
-
-
-      <View style={styles.actions} pointerEvents="box-none">
-        <ContentActionBar
-          actions={['like', 'comment', 'share', 'save']}
-          states={{ like: liked, save: saved }}
-          onLike={handleLike}
-          onComment={onComment}
-          onSave={handleSave}
-          shareMessage={item.title ? `${item.title} · Creaap` : 'Mira esto en Creaap'}
-          shareUrl={`https://creaap.app/post/${item.id}`}
-        />
-      </View>
-
-    </View>
-
-  );
-
-}
-
-
-
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     screen: { flex: 1 },
@@ -403,59 +265,6 @@ function createStyles(colors: ColorPalette) {
       paddingVertical: spacing.xs,
     },
     list: { paddingHorizontal: layout.space.lg, gap: layout.space.lg, paddingBottom: spacing['2xl'] },
-    card: {
-      backgroundColor: colors.bg.elevated,
-      borderRadius: layout.radius.media,
-      overflow: 'hidden',
-      marginBottom: layout.space.lg,
-      borderWidth: hairlineWidth,
-      borderColor: colors.border.subtle,
-    },
-    authorRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: layout.space.md,
-      paddingHorizontal: layout.space.lg,
-      paddingTop: layout.space.lg,
-      paddingBottom: layout.space.sm,
-    },
-    avatar: { width: 36, height: 36, borderRadius: layout.radius.sm },
-    avatarPh: { backgroundColor: colors.border.subtle },
-    authorName: {
-      ...typography.bodyMedium,
-      fontSize: 14,
-      letterSpacing: -0.1,
-      color: colors.text.primary,
-    },
-    authorMeta: {
-      ...typography.mono,
-      fontSize: 11,
-      color: colors.text.secondary,
-      textTransform: 'lowercase',
-    },
-    media: { width: '100%', height: 240, backgroundColor: colors.bg.muted },
-    postTitle: {
-      ...typography.section,
-      color: colors.text.primary,
-      paddingHorizontal: layout.space.lg,
-      paddingTop: layout.space.md,
-    },
-    postBody: {
-      ...typography.body,
-      fontSize: 14,
-      lineHeight: 21,
-      color: colors.text.secondary,
-      paddingHorizontal: layout.space.lg,
-      paddingTop: spacing.xs,
-    },
-    tags: { paddingHorizontal: layout.space.lg, paddingTop: layout.space.sm },
-    reasonHint: { paddingHorizontal: layout.space.lg, paddingTop: layout.space.sm },
-    actions: {
-      flexDirection: 'row',
-      paddingHorizontal: layout.space.lg,
-      paddingVertical: layout.space.md,
-    },
-    actionBtn: { padding: 4 },
   });
 }
 

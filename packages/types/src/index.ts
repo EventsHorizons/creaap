@@ -164,6 +164,31 @@ export interface Collection {
   isPublic: boolean;
 }
 
+export interface CollectionItemDetail {
+  id: string;
+  postId?: string | null;
+  profileId?: string | null;
+  mediaUrl?: string | null;
+  note?: string | null;
+  createdAt: string;
+  post?: {
+    id: string;
+    title?: string | null;
+    type: string;
+    authorUsername?: string | null;
+  } | null;
+  profile?: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+export interface CollectionDetail extends Collection {
+  items: CollectionItemDetail[];
+}
+
 // Connect
 export interface Match {
   id: string;

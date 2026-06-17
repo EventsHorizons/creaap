@@ -3,12 +3,11 @@ import {
   BadRequestException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { MediaType } from '@prisma/client';
 import { randomUUID } from 'crypto';
-import { existsSync, mkdirSync } from 'fs';
-import { join, extname } from 'path';
+import { extname } from 'path';
 import { prisma } from '../../prisma/prisma.service';
+import { StorageService } from './storage.service';
 
 const MAX_SIZE = 50 * 1024 * 1024; // 50MB
 const ALLOWED = {
@@ -29,16 +28,7 @@ const MAGIC: Array<{ type: MediaType; check: (buf: Buffer) => boolean }> = [
 
 @Injectable()
 export class MediaService {
-  private uploadDir: string;
-  private baseUrl: string;
-
-  constructor(private config: ConfigService) {
-    this.uploadDir = join(process.cwd(), config.get('UPLOAD_DIR', 'uploads'));
-    this.baseUrl = config.get('API_BASE_URL', 'http://localhost:3001');
-    if (!existsSync(this.uploadDir)) {
-      mkdirSync(this.uploadDir, { recursive: true });
-    }
-  }
+  constructor(private storage: StorageService) {}
 
   async upload(
     userId: string,
@@ -58,10 +48,7 @@ export class MediaService {
     }
 
     const filename = `${randomUUID()}${ext}`;
-    const fs = await import('fs/promises');
-    await fs.writeFile(join(this.uploadDir, filename), file.buffer);
-
-    const url = `${this.baseUrl}/uploads/${filename}`;
+    const url = await this.storage.save(filename, file.buffer, file.mimetype);
 
     const asset = await prisma.mediaAsset.create({
       data: {

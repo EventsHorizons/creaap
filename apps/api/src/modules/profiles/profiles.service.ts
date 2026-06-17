@@ -200,4 +200,21 @@ export class ProfilesService {
     });
     return this.getMe(userId);
   }
+
+  async getFeaturedPublic(limit = 8) {
+    const profiles = await prisma.profile.findMany({
+      where: {
+        visibility: 'PUBLIC',
+        user: { status: 'ACTIVE', role: { not: 'ADMIN' } },
+      },
+      include: { reputation: true },
+      orderBy: { createdAt: 'desc' },
+      take: limit * 2,
+    });
+
+    return profiles
+      .sort((a, b) => (b.reputation?.score ?? 0) - (a.reputation?.score ?? 0))
+      .slice(0, limit)
+      .map((p) => toProfileSummary({ ...p, reputation: p.reputation }));
+  }
 }

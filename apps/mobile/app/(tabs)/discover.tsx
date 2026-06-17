@@ -34,6 +34,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { RetentionHomePanel, RetentionWelcomeBanner } from '@/components/retention/RetentionHomePanel';
 import { DiscoverSwipeHint } from '@/components/discover/DiscoverSwipeHint';
 import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
+import { getDiscoverIndex, setDiscoverIndex } from '@/stores/discoverSessionStore';
 
 export default function DiscoverScreen() {
   const router = useRouter();
@@ -61,7 +62,9 @@ export default function DiscoverScreen() {
   const followProfile = useFollowProfile();
   const startConversation = useStartConversation();
   const requestCollaboration = useRequestCollaboration();
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => getDiscoverIndex());
+  const indexRef = useRef(index);
+  indexRef.current = index;
   const [matchUser, setMatchUser] = useState<ProfileSummary | null>(null);
   const [showMatch, setShowMatch] = useState(false);
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
@@ -108,12 +111,19 @@ export default function DiscoverScreen() {
   useFocusEffect(
     useCallback(() => {
       refetch();
-      setIndex(0);
+      const saved = Math.min(getDiscoverIndex(), Math.max(cardsRef.current.length - 1, 0));
+      setIndex(saved);
+      activeCardRef.current = cardsRef.current[saved] ?? cardsRef.current[0] ?? null;
       viewStartedAtRef.current = Date.now();
-      activeCardRef.current = cardsRef.current[0] ?? null;
+      if (saved > 0 && cardsRef.current.length > saved) {
+        requestAnimationFrame(() => {
+          listRef.current?.scrollToIndex({ index: saved, animated: false });
+        });
+      }
 
       return () => {
         flushImpression(activeCardRef.current, viewStartedAtRef.current);
+        setDiscoverIndex(indexRef.current);
       };
     }, [refetch, flushImpression]),
   );
@@ -291,6 +301,8 @@ export default function DiscoverScreen() {
       }
 
       setIndex(idx);
+      setDiscoverIndex(idx);
+      indexRef.current = idx;
       if (idx >= cardsRef.current.length - 2) {
         refetch();
       }

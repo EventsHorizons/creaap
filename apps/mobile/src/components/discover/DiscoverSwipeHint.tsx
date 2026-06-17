@@ -23,7 +23,11 @@ export function DiscoverSwipeHint({ onDismiss }: DiscoverSwipeHintProps) {
         </View>
         <View style={styles.row}>
           <AppIcon name="arrow-right" size={16} color={colors.text.secondary} />
-          <Text style={styles.line}>Derecha — conectar y colaborar</Text>
+          <Text style={styles.line}>Derecha — conectar (match rápido)</Text>
+        </View>
+        <View style={styles.row}>
+          <AppIcon name="bookmark" size={14} color={colors.text.secondary} />
+          <Text style={styles.line}>Iconos — seguir, guardar, colaborar o compartir</Text>
         </View>
         <Text style={styles.dismiss}>Entendido</Text>
       </View>

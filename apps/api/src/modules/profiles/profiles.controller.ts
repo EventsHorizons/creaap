@@ -26,6 +26,11 @@ export class ProfilesController {
     return this.profiles.completeOnboarding(user.sub, dto);
   }
 
+  @Get('public/featured')
+  getFeatured() {
+    return this.profiles.getFeaturedPublic(8);
+  }
+
   @Get('public/:username')
   getPublic(@Param('username') username: string) {
     return this.profiles.getByUsername(username);

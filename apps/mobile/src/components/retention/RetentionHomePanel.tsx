@@ -178,7 +178,7 @@ export function SavedHighlightsRail({ posts }: SavedHighlightsRailProps) {
           <Pressable
             key={post.id}
             style={styles.postCard}
-            onPress={() => router.push('/library' as Href)}
+            onPress={() => router.push(`/post/${post.id}` as Href)}
           >
             {post.thumbnailUrl || post.mediaUrl ? (
               <Image

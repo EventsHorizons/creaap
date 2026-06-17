@@ -39,6 +39,11 @@ export class FeedController {
     return this.feed.getSavedPosts(user.sub, limit ? parseInt(limit, 10) : 20);
   }
 
+  @Get(':postId')
+  getPost(@CurrentUser() user: JwtPayload, @Param('postId') postId: string) {
+    return this.feed.getPostById(user.sub, postId);
+  }
+
   @Post(':postId/save')
   savePost(@CurrentUser() user: JwtPayload, @Param('postId') postId: string) {
     return this.feed.savePost(user.sub, postId);

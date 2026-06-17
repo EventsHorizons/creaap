@@ -56,6 +56,7 @@ function RootNavigator() {
         <Stack.Screen name="opportunities" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="collaborations" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="library" options={{ animation: 'slide_from_right', presentation: 'card' }} />
+        <Stack.Screen name="post/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </GestureHandlerRootView>

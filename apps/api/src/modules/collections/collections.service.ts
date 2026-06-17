@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { prisma } from '../../prisma/prisma.service';
 
@@ -52,6 +52,80 @@ export class CollectionsService {
 
   }
 
+  async getById(userId: string, collectionId: string) {
+    const collection = await prisma.collection.findFirst({
+      where: { id: collectionId, ownerId: userId },
+      include: {
+        items: {
+          orderBy: { sortOrder: 'asc' },
+        },
+        _count: { select: { items: true } },
+      },
+    });
+    if (!collection) throw new NotFoundException('Collection not found');
+
+    const postIds = collection.items.map((i) => i.postId).filter(Boolean) as string[];
+    const profileIds = collection.items.map((i) => i.profileId).filter(Boolean) as string[];
+
+    const [posts, profiles] = await Promise.all([
+      postIds.length
+        ? prisma.post.findMany({
+            where: { id: { in: postIds } },
+            include: {
+              author: { include: { profile: { include: { reputation: true } } } },
+              mediaAsset: true,
+            },
+          })
+        : [],
+      profileIds.length
+        ? prisma.profile.findMany({
+            where: { id: { in: profileIds } },
+            include: { reputation: true },
+          })
+        : [],
+    ]);
+
+    const postById = new Map(posts.map((p) => [p.id, p]));
+    const profileById = new Map(profiles.map((p) => [p.id, p]));
+
+    return {
+      id: collection.id,
+      title: collection.title,
+      type: collection.type,
+      itemCount: collection._count.items,
+      coverUrls: collection.items.map((i) => i.mediaUrl).filter(Boolean) as string[],
+      isPublic: collection.isPublic,
+      items: collection.items.map((item) => {
+        const post = item.postId ? postById.get(item.postId) : null;
+        const profile = item.profileId ? profileById.get(item.profileId) : null;
+        return {
+          id: item.id,
+          postId: item.postId,
+          profileId: item.profileId,
+          mediaUrl: item.mediaUrl ?? post?.mediaAsset?.url ?? profile?.avatarUrl ?? null,
+          note: item.note,
+          createdAt: item.createdAt.toISOString(),
+          post: post
+            ? {
+                id: post.id,
+                title: post.title,
+                type: post.type,
+                authorUsername: post.author.profile?.username ?? null,
+              }
+            : null,
+          profile: profile
+            ? {
+                id: profile.id,
+                username: profile.username,
+                displayName: profile.displayName,
+                avatarUrl: profile.avatarUrl,
+              }
+            : null,
+        };
+      }),
+    };
+  }
+
 
 
   async addItem(
@@ -70,7 +144,7 @@ export class CollectionsService {
 
     });
 
-    if (!collection) return null;
+    if (!collection) throw new NotFoundException('Collection not found');
 
 
 

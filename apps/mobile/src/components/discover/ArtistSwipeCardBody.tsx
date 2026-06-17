@@ -10,20 +10,17 @@ import {
   type ViewStyle,
   type StyleProp,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import type { DiscoverCard } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
-import { layout, fonts, iconButtonSizes } from '@/theme';
+import { layout, fonts } from '@/theme';
 import type { SemanticTheme } from '@/theme/palettes';
-import { CreativeActionButton } from '@/components/ui/CreativeActionButton';
 import { SkillTags } from '@/components/ui/SkillTags';
 import { INTERACTION_RULES } from '@/interactions/interactionRules';
 import { SWIPE_CARD_WIDTH } from './artistSwipeCardShared';
+import { DiscoverCardActionRail } from './DiscoverCardActionRail';
 
-const ACTION_SIZE = iconButtonSizes.md;
-const WEB_ACTION_ATTRS = { 'data-creaap-card-action': 'true' } as Record<string, string>;
 const WEB_IDENTITY_ATTRS = { 'data-creaap-card-identity': 'true' } as Record<string, string>;
 
 export interface ArtistSwipeCardBodyProps {
@@ -67,7 +64,6 @@ export function ArtistSwipeCardBody({
   const inspireRgb = isDark ? '139, 116, 255' : '123, 97, 255';
   const primaryDiscipline = card.disciplines[0]?.toLowerCase() ?? 'creative';
   const tagList = card.tags.length > 0 ? card.tags : card.disciplines.slice(1);
-  const nativeActionGesture = useMemo(() => Gesture.Native(), []);
 
   const mediaContent = (
     <>
@@ -159,39 +155,14 @@ export function ArtistSwipeCardBody({
           {tagList.length > 0 ? <SkillTags tags={tagList} maxVisible={3} inverted /> : null}
         </Pressable>
 
-        <GestureDetector gesture={nativeActionGesture}>
-          <View
-            style={styles.actionRail}
-            {...(Platform.OS === 'web' ? WEB_ACTION_ATTRS : {})}
-          >
-            <CreativeActionButton
-              action="follow"
-              variant="overlay"
-              size={ACTION_SIZE}
-              active={isFollowing}
-              onPress={onFollow}
-            />
-            <CreativeActionButton
-              action="save"
-              variant="overlay"
-              size={ACTION_SIZE}
-              active={isSaved}
-              onPress={onSave}
-            />
-            <CreativeActionButton
-              action="collaborate"
-              variant="overlay"
-              size={ACTION_SIZE}
-              onPress={onCollaborate}
-            />
-            <CreativeActionButton
-              action="share"
-              variant="overlay"
-              size={ACTION_SIZE}
-              onPress={onShare}
-            />
-          </View>
-        </GestureDetector>
+        <DiscoverCardActionRail
+          isFollowing={isFollowing}
+          isSaved={isSaved}
+          onFollow={onFollow}
+          onSave={onSave}
+          onCollaborate={onCollaborate}
+          onShare={onShare}
+        />
       </View>
     </Animated.View>
   );
@@ -291,11 +262,6 @@ function createStyles(theme: SemanticTheme) {
       lineHeight: 19,
       letterSpacing: -0.05,
       color: 'rgba(246, 242, 236, 0.75)',
-    },
-    actionRail: {
-      alignItems: 'center',
-      gap: layout.space.sm,
-      paddingBottom: 2,
     },
   });
 }

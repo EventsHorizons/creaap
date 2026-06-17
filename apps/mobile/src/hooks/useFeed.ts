@@ -87,6 +87,14 @@ export function useSavePost() {
   });
 }
 
+export function usePost(postId: string | undefined) {
+  return useQuery({
+    queryKey: ['feed', 'post', postId],
+    queryFn: () => apiFetch<FeedPost>(`/feed/${postId}`),
+    enabled: Boolean(postId),
+  });
+}
+
 export function useUpdatePost() {
   const queryClient = useQueryClient();
   return useMutation({
