@@ -1,0 +1,133 @@
+{
+  "timestamp": "2026-06-18T01:39:58.794Z",
+  "summary": {
+    "passed": 24,
+    "failed": 0,
+    "warnings": 1
+  },
+  "testUsers": [
+    {
+      "key": "newUser",
+      "email": "qa.new.1781746733402@creaap.test",
+      "password": "TestPass123!",
+      "username": "qa_new_1781746733402"
+    },
+    {
+      "key": "profileUser",
+      "email": "qa.profile.1781746733402@creaap.test",
+      "password": "TestPass123!",
+      "username": "qa_profile_1781746733402"
+    },
+    {
+      "key": "incompleteUser",
+      "email": "qa.incomplete.1781746733402@creaap.test",
+      "password": "TestPass123!",
+      "username": "qa_inc_1781746733402"
+    }
+  ],
+  "passed": [
+    {
+      "name": "API Supabase status",
+      "detail": "enabled=true"
+    },
+    {
+      "name": "Demo login Supabase Auth",
+      "detail": ""
+    },
+    {
+      "name": "Create user: newUser",
+      "detail": "qa.new.1781746733402@creaap.test"
+    },
+    {
+      "name": "Create user: profileUser",
+      "detail": "qa.profile.1781746733402@creaap.test"
+    },
+    {
+      "name": "Create user: incompleteUser",
+      "detail": "qa.incomplete.1781746733402@creaap.test"
+    },
+    {
+      "name": "Demo user sync",
+      "detail": "demo@creaap.app"
+    },
+    {
+      "name": "Onboarding complete (profile user)",
+      "detail": ""
+    },
+    {
+      "name": "GET /auth/me",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /discovery/queue",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /feed",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /collections",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /matches",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /notifications",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /profiles/me",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /search",
+      "detail": "status 200"
+    },
+    {
+      "name": "GET /retention/home",
+      "detail": "status 200"
+    },
+    {
+      "name": "Incomplete user onboardingCompleted=false",
+      "detail": ""
+    },
+    {
+      "name": "PUT /profiles/me (update bio)",
+      "detail": ""
+    },
+    {
+      "name": "Supabase refresh token",
+      "detail": ""
+    },
+    {
+      "name": "Legacy login blocked for Supabase demo",
+      "detail": "401 expected"
+    },
+    {
+      "name": "Unauthenticated /feed blocked",
+      "detail": "401"
+    },
+    {
+      "name": "Storage buckets query",
+      "detail": "SQL executed"
+    },
+    {
+      "name": "Supabase Storage upload (avatars)",
+      "detail": "cmqiu08410004hv840jy0efe0/qa-1781746733402.png"
+    },
+    {
+      "name": "Supabase Storage delete (avatars)",
+      "detail": ""
+    }
+  ],
+  "failed": [],
+  "warnings": [
+    {
+      "name": "RLS policies present",
+      "detail": "could not parse output"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# Creaap Supabase — local development config
+# Docs: https://supabase.com/docs/guides/cli/config
+
+project_id = "iaoayvwohiwuajffsrfn"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:8088/auth/callback"
+additional_redirect_urls = [
+  "http://localhost:8081/**",
+  "http://localhost:8088/**",
+  "http://localhost:8088/auth/callback",
+  "http://localhost:8088/auth/reset-password",
+  "http://192.168.0.5:8088/**",
+  "creaap://auth/callback",
+  "creaap://auth/reset-password",
+  "creaap://**",
+]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[storage]
+enabled = true
+file_size_limit = "200MiB"
+
+[realtime]
+enabled = true

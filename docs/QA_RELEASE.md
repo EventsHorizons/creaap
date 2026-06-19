@@ -182,7 +182,38 @@ Ejecutar con: `demo@creaap.app` / `demo12345`, API en `:3001`, seed aplicado.
 
 ---
 
-## Pendientes críticos para siguiente sprint
+## Post-pruebas internas — Junio 2026 (v0.1.2)
+
+### Hallazgos de sesiones internas consolidados
+
+| ID | Prioridad | Hallazgo | Estado |
+|----|-----------|----------|--------|
+| T-01 | Crítico | 401 en arranque por tokens legacy en localStorage | **Resuelto** — validación JWT local + limpieza sesión Supabase huérfana |
+| T-02 | Crítico | Metro web 500 (bundle JSON) por Supabase OTel | **Resuelto** — pin 2.49.1 + shim Metro |
+| T-03 | Crítico | Login API 500 (migración `authId`) | **Resuelto** — migrate deploy Supabase |
+| T-04 | Importante | App muy lenta al entrar en tabs | **Mejorado** — lazy tabs, queries por foco, dedupe auth, RetentionCheckIn diferido |
+| T-05 | Importante | Chat polling 15s + WebSocket redundante | **Resuelto** — polling solo si WS falla |
+| T-06 | Importante | Header chat genérico "Chat" | **Resuelto** — nombre del participante en título |
+| T-07 | Importante | Supabase Auth híbrido roto (client ON, API OFF) | **Resuelto** — `isSupabaseAuthActive()` + fallback JWT legacy |
+| T-08 | Menor | Settings solo accesible desde Perfil | **Pendiente** — Perfil tiene acceso; añadir atajo en Feed opcional |
+| T-09 | Menor | Gestos Discover requieren hints | **Parcial** — hint overlay existe; falta tutorial interactivo |
+| T-10 | Menor | Imágenes sin caché (scroll lento) | **Pendiente** — migrar a `expo-image` |
+
+### Smoke test post-corrección (automático)
+
+Con `demo@creaap.app` / `demo12345`:
+
+- `POST /auth/login` → 200
+- `GET /discovery/queue` → 200
+- `GET /feed` → 200
+- `GET /matches` → 200
+- `GET /chat/conversations` → 200
+- `GET /notifications` → 200
+- `GET /retention/home` → 200
+- `pnpm lint` (6 packages) → OK
+
+---
+
 
 1. Admin middleware + verificación de rol post-login
 2. CORS production config

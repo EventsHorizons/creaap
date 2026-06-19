@@ -7,7 +7,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { AppIcon, TabIcons } from '@/components/ui/Icon';
 import { useMatches, useConversations } from '@/hooks/useConnect';
 import { useStartConversation } from '@/hooks/useChatActions';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useTabUnreadNotifications } from '@/components/tabs/TabDataProvider';
+import { useTabFocused } from '@/hooks/useTabFocused';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
@@ -16,20 +17,20 @@ import { NAV } from '@/content/navigationCopy';
 export default function ConnectScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const isFocused = useTabFocused();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { data: matches, isLoading: loadingMatches, isError: matchesError, refetch: refetchMatches } = useMatches();
+  const { data: matches, isLoading: loadingMatches, isError: matchesError, refetch: refetchMatches } = useMatches(isFocused);
   const {
     data: conversations,
     isLoading: loadingConversations,
     isError: conversationsError,
     refetch: refetchConversations,
-  } = useConversations();
-  const { data: notifications } = useNotifications();
+  } = useConversations(isFocused);
+  const unreadNotifications = useTabUnreadNotifications();
   const startConversation = useStartConversation();
 
   const isLoading = loadingMatches || loadingConversations;
   const isError = matchesError || conversationsError;
-  const unreadNotifications = notifications?.filter((n) => !n.readAt).length ?? 0;
 
   if (isLoading) {
     return (
@@ -104,8 +105,12 @@ export default function ConnectScreen() {
                   style={styles.matchCard}
                   onPress={() => {
                     const userId = item.user?.userId;
-                    if (userId) startConversation.mutate(userId);
-                    else if (item.user?.username) router.push(`/profile/${item.user.username}`);
+                    if (userId) {
+                      startConversation.mutate({
+                        otherUserId: userId,
+                        displayName: item.user?.displayName,
+                      });
+                    } else if (item.user?.username) router.push(`/profile/${item.user.username}`);
                   }}
                 >
                   {item.user?.avatarUrl ? (
@@ -128,7 +133,10 @@ export default function ConnectScreen() {
           <Text style={styles.emptyMsg}>Toca un match para enviar el primer mensaje</Text>
         ) : (
           (conversations ?? []).map((item) => (
-            <Pressable key={item.id} style={styles.convRow} onPress={() => router.push(`/chat/${item.id}`)}>
+            <Pressable key={item.id} style={styles.convRow} onPress={() => {
+              const name = item.participant?.displayName ?? 'Chat';
+              router.push(`/chat/${item.id}?title=${encodeURIComponent(name)}`);
+            }}>
               {item.participant?.avatarUrl ? (
                 <Image source={{ uri: item.participant.avatarUrl }} style={styles.convAvatar} />
               ) : (

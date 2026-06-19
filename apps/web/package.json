@@ -9,7 +9,10 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@creaap/supabase": "workspace:*",
     "@creaap/types": "workspace:*",
+    "@supabase/ssr": "^0.12.0",
+    "@supabase/supabase-js": "2.49.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.18.0",

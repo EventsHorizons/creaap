@@ -17,6 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { hairlineWidth } from '@/theme';
+import { pointerEventsNone } from '@/theme/pointer-events';
 import {
   tabBarTokens,
   TAB_META,
@@ -113,8 +114,7 @@ export function BottomTabBar({ state, navigation }: BottomTabBarProps) {
       <View style={styles.row}>
         {showIndicator ? (
           <Animated.View
-            pointerEvents="none"
-            style={[styles.indicator, indicatorStyle]}
+            style={[styles.indicator, indicatorStyle, pointerEventsNone]}
           />
         ) : null}
 

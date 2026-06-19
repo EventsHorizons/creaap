@@ -54,6 +54,8 @@ import { TrustModule } from './modules/trust/trust.module';
 
 import { EmailModule } from './modules/email/email.module';
 
+import { SupabaseModule } from './modules/supabase/supabase.module';
+
 @Module({
 
   imports: [
@@ -61,6 +63,8 @@ import { EmailModule } from './modules/email/email.module';
     ConfigModule.forRoot({ isGlobal: true }),
 
     EmailModule,
+
+    SupabaseModule,
 
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
 

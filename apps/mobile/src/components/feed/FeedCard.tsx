@@ -2,6 +2,7 @@ import { memo, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, layout, hairlineWidth } from '@/theme';
+import { pointerEventsBoxNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { SkillTags } from '@/components/ui/SkillTags';
 import { MatchReasonHint } from '@/components/discover/MatchReasonHint';
@@ -103,7 +104,7 @@ function FeedCardInner({
         </View>
       ) : null}
 
-      <View style={styles.actions} pointerEvents="box-none">
+      <View style={[styles.actions, pointerEventsBoxNone]}>
         <ContentActionBar
           actions={['like', 'comment', 'share', 'save']}
           states={{ like: liked, save: saved }}

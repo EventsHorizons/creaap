@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Pressable,
 } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { Screen } from '@/components/ui/ScreenHeader';
@@ -18,17 +19,28 @@ import { PremiumHeroCta } from '@/components/ui/PremiumButton';
 import { useAuthStore } from '@/stores/authStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, layout, fonts, hairlineWidth } from '@/theme';
+import { pointerEventsNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { getSafeErrorMessage } from '@/utils/safeError';
+import { API_URL } from '@/config/api';
+import { checkApiReachable } from '@/lib/supabase/auth';
+import { SocialAuthButtons } from '@/components/register/SocialAuthButtons';
+
+const isDemoBuild = Constants.expoConfig?.extra?.demoMode === true;
 
 export default function LoginScreen() {
   const router = useRouter();
   const { login, isLoading } = useAuthStore();
   const { colors, theme } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [email, setEmail] = useState(__DEV__ ? 'demo@creaap.app' : '');
-  const [password, setPassword] = useState(__DEV__ ? 'demo12345' : '');
+  const [email, setEmail] = useState(isDemoBuild || __DEV__ ? 'demo@creaap.app' : '');
+  const [password, setPassword] = useState(isDemoBuild || __DEV__ ? 'demo12345' : '');
   const [error, setError] = useState('');
+  const [apiOk, setApiOk] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void checkApiReachable().then(setApiOk);
+  }, []);
 
   const handleLogin = useCallback(async () => {
     setError('');
@@ -40,13 +52,14 @@ export default function LoginScreen() {
       await login(email.trim(), password);
       router.replace('/');
     } catch (e) {
-      setError(getSafeErrorMessage(e, 'No pudimos iniciar sesión'));
+      const msg = getSafeErrorMessage(e, 'No pudimos iniciar sesión');
+      setError(msg);
     }
   }, [email, password, login, router]);
 
   return (
     <Screen edges={['top', 'bottom']} style={styles.screen}>
-      <View style={styles.ambient} pointerEvents="none">
+      <View style={[styles.ambient, pointerEventsNone]}>
         <LinearGradient
           colors={[`${theme.interactiveGradient[0]}22`, `${theme.interactiveGradient[2]}08`, 'transparent']}
           start={{ x: 0.1, y: 0 }}
@@ -106,9 +119,27 @@ export default function LoginScreen() {
               onSubmitEditing={() => void handleLogin()}
             />
 
+            {apiOk === false ? (
+              <View style={styles.apiBanner} accessibilityRole="alert">
+                <Text style={styles.apiBannerText}>
+                  Servidor no disponible ({API_URL}). En el PC ejecuta pnpm dev:api y conecta el teléfono a la misma WiFi.
+                </Text>
+              </View>
+            ) : null}
+
             {error ? (
               <View style={styles.errorBanner} accessibilityRole="alert">
                 <Text style={styles.errorText}>{error}</Text>
+                {error.toLowerCase().includes('confirma') && email.includes('@') ? (
+                  <Pressable
+                    onPress={() =>
+                      router.push(`/(auth)/verify-email?email=${encodeURIComponent(email.trim())}` as Href)
+                    }
+                    style={styles.linkPress}
+                  >
+                    <Text style={styles.linkText}>Reenviar enlace de confirmación</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
 
@@ -118,6 +149,11 @@ export default function LoginScreen() {
               loading={isLoading}
               showArrow={false}
               style={styles.primaryCta}
+            />
+
+            <SocialAuthButtons
+              onSuccess={() => router.replace('/')}
+              onError={setError}
             />
 
             <Pressable
@@ -222,6 +258,19 @@ function createStyles(colors: ColorPalette) {
     form: {
       paddingHorizontal: spacing.xl,
       gap: spacing.lg,
+    },
+    apiBanner: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: layout.radius.md,
+      backgroundColor: `${colors.semantic.warning ?? colors.semantic.error}12`,
+      borderWidth: hairlineWidth,
+      borderColor: `${colors.semantic.warning ?? colors.semantic.error}33`,
+    },
+    apiBannerText: {
+      ...typography.caption,
+      color: colors.text.secondary,
+      textAlign: 'center',
     },
     errorBanner: {
       paddingVertical: spacing.sm,

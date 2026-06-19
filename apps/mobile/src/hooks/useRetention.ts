@@ -41,6 +41,8 @@ export function useRetentionCheckIn() {
       const last = await readCheckInDate();
       const today = todayKey();
       if (last === today) {
+        const cached = queryClient.getQueryData<RetentionHome>(['retention', 'home']);
+        if (cached) return cached.checkIn;
         const home = await apiFetch<RetentionHome>('/retention/home');
         return home.checkIn;
       }
@@ -52,7 +54,6 @@ export function useRetentionCheckIn() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['retention'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }

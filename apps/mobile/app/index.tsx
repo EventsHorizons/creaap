@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Redirect } from 'expo-router';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useAuthStore } from '@/stores/authStore';
@@ -6,9 +6,25 @@ import { useTheme } from '@/theme/ThemeContext';
 import type { ColorPalette } from '@/theme/palettes';
 
 export default function Index() {
-  const { user, onboardingCompleted, isHydrated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const onboardingCompleted = useAuthStore((s) => s.onboardingCompleted);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  const hydrate = useAuthStore((s) => s.hydrate);
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (!useAuthStore.getState().isHydrated) {
+        useAuthStore.setState({ isHydrated: true });
+      }
+    }, 6_000);
+    return () => clearTimeout(id);
+  }, []);
 
   if (!isHydrated) {
     return (

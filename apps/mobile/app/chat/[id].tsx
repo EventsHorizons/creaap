@@ -23,11 +23,12 @@ import { spacing, typography, radius, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 
 function ChatContent() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, title } = useLocalSearchParams<{ id: string; title?: string }>();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const user = useAuthStore((s) => s.user);
-  const { data: initialMessages, isLoading, refetch } = useMessages(id ?? '');
+  const [socketReady, setSocketReady] = useState(false);
+  const { data: initialMessages, isLoading, refetch } = useMessages(id ?? '', !socketReady);
   const markRead = useMarkConversationRead();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
@@ -49,17 +50,19 @@ function ChatContent() {
     (async () => {
       try {
         await joinConversation(id);
+        setSocketReady(true);
         unsub = await subscribeToNewMessages((msg) => {
           if (msg.conversationId === id) {
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
           }
         });
       } catch {
-        // Polling fallback via useMessages
+        setSocketReady(false);
       }
     })();
 
     return () => {
+      setSocketReady(false);
       unsub?.();
     };
   }, [id]);
@@ -82,7 +85,11 @@ function ChatContent() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ScreenHeader title="Chat" showBack backFallback="/(tabs)/connect" />
+      <ScreenHeader
+        title={typeof title === 'string' && title.trim() ? title : 'Chat'}
+        showBack
+        backFallback="/(tabs)/connect"
+      />
 
       {isLoading ? (
         <LoadingSkeleton variant="list" />

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ReducedMotionConfig } from 'react-native-reanimated';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import { useExperience } from '@/hooks/useExperience';
 import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
 
@@ -13,7 +13,9 @@ export function ExperienceProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <>
-      <ReducedMotionConfig mode={reanimatedMode} />
+      {reanimatedMode !== ReduceMotion.System ? (
+        <ReducedMotionConfig mode={reanimatedMode} />
+      ) : null}
       {children}
     </>
   );

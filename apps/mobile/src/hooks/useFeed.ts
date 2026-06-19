@@ -20,7 +20,7 @@ function buildFeedQuery(filters: FeedFilters, cursor?: string) {
   return qs ? `?${qs}` : '';
 }
 
-export function useFeed(filters: FeedFilters = {}) {
+export function useFeed(filters: FeedFilters = {}, enabled = true) {
   const normalized = {
     q: filters.q?.trim() ?? '',
     discipline: filters.discipline ?? 'Todos',
@@ -35,6 +35,7 @@ export function useFeed(filters: FeedFilters = {}) {
           pageParam,
         )}`,
       ),
+    enabled,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,

@@ -1,6 +1,22 @@
 import { create } from 'zustand';
 import type { UserSummary, OnboardingData, UpdateProfilePayload, ProfileSummary } from '@creaap/types';
 import { apiFetch, setTokens, clearTokens, getRefreshToken, getAccessToken, setSessionExpiredHandler } from '../services/api';
+import { isJwtExpired, isSupabaseIssuedToken } from '../lib/jwtUtils';
+import { withTimeout } from '../lib/fetchWithTimeout';
+import { isSupabaseAuthActive, isSupabaseClientConfigured, preferSupabaseAuth } from '../lib/supabase/authMode';
+import {
+  clearOrphanedSupabaseSession,
+  supabaseGetSessionUser,
+  supabaseResetPassword,
+  supabaseSignIn,
+  supabaseSignOut,
+  supabaseSignUp,
+  type SupabaseRegisterResult,
+} from '../lib/supabase/auth';
+import {
+  signInWithOAuthProvider,
+  type OAuthProvider,
+} from '../lib/supabase/socialAuth';
 
 interface AuthState {
   user: UserSummary | null;
@@ -9,16 +25,18 @@ interface AuthState {
   isHydrated: boolean;
   setUser: (user: UserSummary | null, onboardingCompleted?: boolean) => void;
   login: (email: string, password: string) => Promise<void>;
+  loginWithOAuth: (provider: OAuthProvider) => Promise<void>;
   register: (data: {
     email: string;
     password: string;
     displayName: string;
     username: string;
-  }) => Promise<void>;
+  }) => Promise<SupabaseRegisterResult | void>;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>;
   completeOnboarding: (data: OnboardingData) => Promise<void>;
   updateProfile: (data: UpdateProfilePayload) => Promise<ProfileSummary>;
+  forgotPassword: (email: string) => Promise<{ devResetToken?: string }>;
 }
 
 type AuthResponse = {
@@ -26,6 +44,8 @@ type AuthResponse = {
   refreshToken: string;
   user: UserSummary & { onboardingCompleted?: boolean };
 };
+
+let hydratePromise: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -39,10 +59,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      const data = await apiFetch<AuthResponse>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
+      if (preferSupabaseAuth()) {
+        const user = await supabaseSignIn(email, password);
+        await clearTokens();
+        set({
+          user,
+          onboardingCompleted: user.onboardingCompleted ?? false,
+        });
+        return;
+      }
+
+      const data = await apiFetch<AuthResponse>(
+        '/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        },
+        false,
+      );
       await setTokens(data.accessToken, data.refreshToken);
       set({
         user: data.user,
@@ -53,9 +87,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  loginWithOAuth: async (provider) => {
+    set({ isLoading: true });
+    try {
+      const user = await signInWithOAuthProvider(provider);
+      await clearTokens();
+      set({
+        user,
+        onboardingCompleted: user.onboardingCompleted ?? true,
+      });
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
   register: async (payload) => {
     set({ isLoading: true });
     try {
+      if (preferSupabaseAuth()) {
+        const result = await supabaseSignUp(payload);
+        if (result.needsOtpVerification) {
+          return result;
+        }
+        set({
+          user: result.user,
+          onboardingCompleted: result.user.onboardingCompleted ?? false,
+        });
+        return result;
+      }
+
       const data = await apiFetch<AuthResponse>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -68,6 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    await supabaseSignOut().catch(() => undefined);
     const refreshToken = await getRefreshToken();
     if (refreshToken) {
       await apiFetch(
@@ -84,21 +145,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   hydrate: async () => {
+    if (hydratePromise) return hydratePromise;
+
+    hydratePromise = (async () => {
     try {
-      const token = await getAccessToken();
-      if (!token) return;
-      const data = await apiFetch<UserSummary & { onboardingCompleted: boolean }>('/auth/me');
-      set({
-        user: data,
-        onboardingCompleted: data.onboardingCompleted,
-      });
+      await withTimeout(runHydrate(set), 6_000, 'auth hydrate');
     } catch {
       await clearTokens();
+      if (await isSupabaseAuthActive().catch(() => false)) {
+        await supabaseSignOut().catch(() => undefined);
+      }
     } finally {
       set({ isHydrated: true });
     }
+    })().finally(() => {
+      hydratePromise = null;
+    });
+
+    return hydratePromise;
   },
 
+  forgotPassword: async (email) => {
+    if (await isSupabaseAuthActive()) {
+      await supabaseResetPassword(email);
+      return {};
+    }
+    const data = await apiFetch<{ message: string; devResetToken?: string }>(
+      '/auth/forgot-password',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim() }),
+      },
+      false,
+    );
+    return { devResetToken: data.devResetToken };
+  },
   completeOnboarding: async (data) => {
     await apiFetch('/profiles/me/onboarding', {
       method: 'PUT',
@@ -122,8 +203,47 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 export function initAuthSessionHandler() {
   setSessionExpiredHandler(() => {
-    clearTokens().finally(() => {
+    void clearTokens().finally(async () => {
+      if (await isSupabaseAuthActive()) {
+        supabaseSignOut().catch(() => undefined);
+      }
       useAuthStore.setState({ user: null, onboardingCompleted: false });
     });
+  });
+}
+
+async function runHydrate(set: (partial: Partial<AuthState>) => void): Promise<void> {
+  if (preferSupabaseAuth()) {
+    const user = await supabaseGetSessionUser();
+    await clearTokens();
+    if (user) {
+      set({
+        user,
+        onboardingCompleted: user.onboardingCompleted,
+      });
+    }
+    return;
+  }
+
+  if (isSupabaseClientConfigured() && !(await isSupabaseAuthActive())) {
+    await clearOrphanedSupabaseSession().catch(() => undefined);
+  }
+
+  const token = await getAccessToken();
+  if (!token) return;
+
+  if (isJwtExpired(token) || isSupabaseIssuedToken(token)) {
+    await clearTokens();
+    return;
+  }
+
+  const data = await apiFetch<UserSummary & { onboardingCompleted: boolean }>(
+    '/auth/me',
+    {},
+    false,
+  );
+  set({
+    user: data,
+    onboardingCompleted: data.onboardingCompleted,
   });
 }

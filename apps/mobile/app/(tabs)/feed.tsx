@@ -11,8 +11,9 @@ import type { FeedDisciplineFilter } from '@/components/feed/constants';
 import { NAV } from '@/content/navigationCopy';
 import { useFeed, useLikePost, useSavePost } from '@/hooks/useFeed';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useTabUnreadNotifications } from '@/components/tabs/TabDataProvider';
 import { useRetentionHome } from '@/hooks/useRetention';
+import { useTabFocused } from '@/hooks/useTabFocused';
 import { RetentionHomePanel } from '@/components/retention/RetentionHomePanel';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, layout } from '@/theme';
@@ -40,15 +41,12 @@ export default function FeedScreen() {
     null,
   );
 
+  const isFocused = useTabFocused();
   const debouncedQuery = useDebouncedValue(query, 280);
   const isFiltering = debouncedQuery.length > 0 || discipline !== 'Todos';
 
-  const { data: notifications } = useNotifications();
-  const { data: retentionHome } = useRetentionHome(!isFiltering);
-  const unreadNotifications = useMemo(
-    () => notifications?.filter((n) => !n.readAt).length ?? 0,
-    [notifications],
-  );
+  const unreadNotifications = useTabUnreadNotifications();
+  const { data: retentionHome } = useRetentionHome(isFocused && !isFiltering);
 
   const {
     data,
@@ -59,7 +57,7 @@ export default function FeedScreen() {
     fetchNextPage,
     hasNextPage,
     isError,
-  } = useFeed({ q: debouncedQuery, discipline });
+  } = useFeed({ q: debouncedQuery, discipline }, isFocused);
 
   const posts = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data?.pages]);
 

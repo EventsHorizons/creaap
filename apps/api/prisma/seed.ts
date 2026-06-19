@@ -1,5 +1,6 @@
 import { PrismaClient, MediaType, MediaStatus, PostType } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { syncDemoSupabaseAuth } from './lib/syncDemoSupabaseAuth';
 
 const prisma = new PrismaClient();
 
@@ -544,8 +545,22 @@ async function main() {
   }
 
   console.log('\nSeed completed.');
-  console.log('Demo login: demo@creaap.app / demo12345');
+  console.log('Demo login (Supabase Auth): demo@creaap.app / demo12345');
+  console.log('  → run pnpm db:sync-demo-supabase if Auth user is missing');
   console.log('Admin: admin@creaap.app / admin12345');
+
+  try {
+    const synced = await syncDemoSupabaseAuth(prisma);
+    if (synced) {
+      console.log(`Supabase Auth linked for demo (authId: ${synced.authId})`);
+    }
+  } catch (err) {
+    console.warn(
+      'Supabase demo sync skipped:',
+      err instanceof Error ? err.message : err,
+    );
+  }
+
   console.log('\nPerfiles showcase (todos demo12345):');
   for (const c of SHOWCASE_CREATORS) {
     console.log(`  • @${c.username} — ${c.displayName} (${c.email})`);

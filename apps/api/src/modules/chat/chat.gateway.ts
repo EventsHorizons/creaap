@@ -13,9 +13,13 @@ import { ConfigService } from '@nestjs/config';
 import { ChatService } from './chat.service';
 import { prisma } from '../../prisma/prisma.service';
 import { resolveJwtSecret } from '../auth/jwt-secret';
+import { resolveCorsOrigin } from '../../cors.config';
 
 @WebSocketGateway({
-  cors: { origin: process.env.CORS_ORIGIN?.split(',') ?? true },
+  cors: {
+    credentials: true,
+    origin: (origin, callback) => resolveCorsOrigin(origin, callback),
+  },
   namespace: '/realtime',
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {

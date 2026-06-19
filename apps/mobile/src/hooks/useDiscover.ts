@@ -63,14 +63,15 @@ export function useSwipe() {
   });
 }
 
-export function useProfile(username: string) {
+export function useProfile(username: string, enabled = true) {
   return useQuery({
     queryKey: ['profile', username],
     queryFn: async () => {
       const data = await apiFetch<ProfileDetail>(`/profiles/${username}`);
       return normalizeProfile(data);
     },
-    enabled: !!username,
-    staleTime: 45_000,
+    enabled: enabled && !!username,
+    staleTime: 90_000,
+    refetchOnMount: false,
   });
 }

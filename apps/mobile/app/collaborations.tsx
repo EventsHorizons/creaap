@@ -140,7 +140,10 @@ function CollaborationsContent() {
                       variant="dark"
                       onPress={() => {
                         if (item.partner?.userId) {
-                          startConversation.mutate(item.partner.userId);
+                          startConversation.mutate({
+                            otherUserId: item.partner.userId,
+                            displayName: item.partner.displayName,
+                          });
                         }
                       }}
                       loading={startConversation.isPending}

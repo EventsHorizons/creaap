@@ -10,12 +10,13 @@ export function useStartConversation() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (otherUserId: string) => {
+    mutationFn: async ({ otherUserId }: { otherUserId: string; displayName?: string }) => {
       await fireInteractionHaptic('message');
       return apiFetch<{ id: string }>(`/chat/conversations/with/${otherUserId}`, { method: 'POST' });
     },
-    onSuccess: (conversation) => {
-      router.push(`/chat/${conversation.id}`);
+    onSuccess: (conversation, { displayName }) => {
+      const suffix = displayName ? `?title=${encodeURIComponent(displayName)}` : '';
+      router.push(`/chat/${conversation.id}${suffix}`);
     },
     onError: (e) => {
       showSafeError(e, 'No se pudo abrir la conversación');

@@ -16,6 +16,20 @@ const ALLOWED = {
   audio: ['.mp3', '.wav', '.m4a'],
 };
 
+const MIME_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+};
+
 const MAGIC: Array<{ type: MediaType; check: (buf: Buffer) => boolean }> = [
   { type: 'IMAGE', check: (b) => b[0] === 0xff && b[1] === 0xd8 },
   { type: 'IMAGE', check: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
@@ -24,6 +38,7 @@ const MAGIC: Array<{ type: MediaType; check: (buf: Buffer) => boolean }> = [
   { type: 'VIDEO', check: (b) => b.length > 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70 },
   { type: 'AUDIO', check: (b) => b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 },
   { type: 'AUDIO', check: (b) => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 },
+  { type: 'AUDIO', check: (b) => b.length > 2 && b[0] === 0xff && (b[1] === 0xfb || b[1] === 0xf3) },
 ];
 
 @Injectable()
@@ -35,20 +50,21 @@ export class MediaService {
     file: Express.Multer.File,
     type?: 'IMAGE' | 'VIDEO' | 'AUDIO',
   ) {
-    if (!file) throw new BadRequestException('No file provided');
+    if (!file?.buffer?.length) throw new BadRequestException('No file provided');
     if (file.size > MAX_SIZE) throw new PayloadTooLargeException('File too large');
 
-    const ext = extname(file.originalname).toLowerCase();
+    let ext = extname(file.originalname || '').toLowerCase();
     const mediaType = type ?? this.detectType(ext);
-    this.validateExt(ext, mediaType);
-    this.validateMagicBytes(file.buffer, mediaType);
 
-    if (!file.mimetype || file.mimetype === 'application/octet-stream') {
-      throw new BadRequestException('Invalid MIME type');
+    if (!ext || !this.isAllowedExt(ext, mediaType)) {
+      ext = this.defaultExt(mediaType);
     }
 
+    this.validateMagicBytes(file.buffer, mediaType);
+
+    const mimetype = this.resolveMime(file.mimetype, ext, mediaType);
     const filename = `${randomUUID()}${ext}`;
-    const url = await this.storage.save(filename, file.buffer, file.mimetype);
+    const url = await this.storage.save(filename, file.buffer, mimetype);
 
     const asset = await prisma.mediaAsset.create({
       data: {
@@ -68,15 +84,33 @@ export class MediaService {
     return 'IMAGE';
   }
 
-  private validateExt(ext: string, type: MediaType) {
+  private isAllowedExt(ext: string, type: MediaType): boolean {
     const map: Record<MediaType, string[]> = {
       IMAGE: ALLOWED.image,
       VIDEO: ALLOWED.video,
       AUDIO: ALLOWED.audio,
     };
-    if (!map[type].includes(ext)) {
-      throw new BadRequestException(`Invalid file type ${ext} for ${type}`);
+    return map[type].includes(ext);
+  }
+
+  private defaultExt(type: MediaType): string {
+    if (type === 'VIDEO') return '.mp4';
+    if (type === 'AUDIO') return '.mp3';
+    return '.jpg';
+  }
+
+  private resolveMime(
+    incoming: string | undefined,
+    ext: string,
+    type: MediaType,
+  ): string {
+    if (incoming && incoming !== 'application/octet-stream') {
+      return incoming;
     }
+    if (MIME_BY_EXT[ext]) return MIME_BY_EXT[ext];
+    if (type === 'VIDEO') return 'video/mp4';
+    if (type === 'AUDIO') return 'audio/mpeg';
+    return 'image/jpeg';
   }
 
   private validateMagicBytes(buffer: Buffer, type: MediaType) {

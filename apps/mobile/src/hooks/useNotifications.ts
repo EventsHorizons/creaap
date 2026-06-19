@@ -4,12 +4,13 @@ import type { NotificationItem } from '@creaap/types';
 
 export type { NotificationItem };
 
-export function useNotifications() {
+export function useNotifications(enabled = true) {
   return useQuery({
     queryKey: ['notifications'],
     queryFn: () => apiFetch<NotificationItem[]>('/notifications'),
-    staleTime: 45_000,
-    refetchInterval: 60_000,
+    enabled,
+    staleTime: 90_000,
+    refetchInterval: enabled ? 90_000 : false,
     refetchIntervalInBackground: false,
   });
 }

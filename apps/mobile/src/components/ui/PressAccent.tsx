@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { radius } from '@/theme';
+import { pointerEventsNone } from '@/theme/pointer-events';
 import { useTheme } from '@/theme/ThemeContext';
 import { getGradients } from '@/theme';
 
@@ -36,8 +37,7 @@ export function PressAccent({ active, style, borderRadius = radius.lg }: PressAc
 
   return (
     <Animated.View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { borderRadius, overflow: 'hidden' }, overlayStyle, style]}
+      style={[StyleSheet.absoluteFill, { borderRadius, overflow: 'hidden' }, overlayStyle, style, pointerEventsNone]}
     >
       <LinearGradient
         colors={[...gradients.accent]}

@@ -12,7 +12,9 @@ import {
   CircleCheck,
   Compass,
   Eye,
+  BarChart2,
   FileText,
+  Flame,
   Handshake,
   Heart,
   Image as ImageIcon,
@@ -71,6 +73,8 @@ export type CursorIconName =
   | 'share'
   | 'video'
   | 'file-text'
+  | 'flame'
+  | 'bar-chart-2'
   | 'briefcase'
   | 'user'
   | 'shield'
@@ -108,6 +112,8 @@ const ICON_MAP: Record<CursorIconName, LucideIcon> = {
   share: Share2,
   video: Video,
   'file-text': FileText,
+  flame: Flame,
+  'bar-chart-2': BarChart2,
   briefcase: Briefcase,
   user: User,
   shield: Shield,

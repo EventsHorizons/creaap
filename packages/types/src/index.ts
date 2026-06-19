@@ -12,6 +12,7 @@ export interface UserSummary {
   id: string;
   email: string;
   onboardingCompleted?: boolean;
+  emailVerified?: boolean;
   profile?: ProfileSummary | null;
 }
 
@@ -31,6 +32,8 @@ export interface ProfileSummary {
   reputationScore: number;
   reputationTier: ReputationTier;
   isVerified: boolean;
+  /** Cuenta con email confirmado — badge azul estilo Tinder */
+  accountVerified?: boolean;
   visibility?: 'PUBLIC' | 'PRIVATE' | 'UNLISTED';
   affinityScore?: number;
 }

@@ -27,6 +27,27 @@ export class EmailService {
     await this.send({ to, subject, html, text });
   }
 
+  async sendEmailConfirmation(to: string, confirmUrl: string) {
+    const subject = 'Confirma tu cuenta en Creaap';
+    const html = `
+      <p>Hola,</p>
+      <p>Gracias por registrarte en Creaap. Confirma tu email para activar tu cuenta:</p>
+      <p><a href="${confirmUrl}">Confirmar mi email</a></p>
+      <p>Si no creaste esta cuenta, ignora este mensaje.</p>
+    `;
+    const text = `Confirma tu cuenta en Creaap: ${confirmUrl}`;
+
+    await this.send({ to, subject, html, text });
+  }
+
+  /** Returns true when email was sent via Resend. */
+  async trySend(options: SendEmailOptions): Promise<boolean> {
+    const apiKey = this.config.get<string>('RESEND_API_KEY');
+    if (!apiKey) return false;
+    await this.send(options);
+    return true;
+  }
+
   private async send(options: SendEmailOptions) {
     const apiKey = this.config.get<string>('RESEND_API_KEY');
     const from = this.config.get('EMAIL_FROM', 'Creaap <noreply@creaap.app>');

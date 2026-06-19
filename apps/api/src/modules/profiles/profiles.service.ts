@@ -28,6 +28,7 @@ async function buildProfileDetail(
   profile: ProfileWithReputation & {
     portfolioItems: Parameters<typeof mapPortfolioItems>[0];
   },
+  emailVerifiedAt?: Date | null,
 ) {
   const userId = profile.userId;
   const profileId = profile.id;
@@ -60,7 +61,7 @@ async function buildProfileDetail(
     profile.interests.some((i) => i.toLowerCase().includes('colabor'));
 
   return {
-    ...toProfileSummary(profile),
+    ...toProfileSummary(profile, { emailVerified: Boolean(emailVerifiedAt) }),
     interests: profile.interests,
     goals: profile.goals,
     preferredFormats: profile.preferredFormats,
@@ -92,19 +93,25 @@ export class ProfilesService {
   constructor(private trust: TrustService) {}
 
   async getMe(userId: string) {
-    const profile = await prisma.profile.findUnique({
-      where: { userId },
-      include: {
-        reputation: true,
-        portfolioItems: {
-          where: { visibility: 'PUBLIC' },
-          orderBy: { sortOrder: 'asc' },
-          include: { mediaAsset: true },
+    const [profile, owner] = await Promise.all([
+      prisma.profile.findUnique({
+        where: { userId },
+        include: {
+          reputation: true,
+          portfolioItems: {
+            where: { visibility: 'PUBLIC' },
+            orderBy: { sortOrder: 'asc' },
+            include: { mediaAsset: true },
+          },
         },
-      },
-    });
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { emailVerifiedAt: true },
+      }),
+    ]);
     if (!profile) throw new NotFoundException('Profile not found');
-    return buildProfileDetail(profile);
+    return buildProfileDetail(profile, owner?.emailVerifiedAt);
   }
 
   async getByUsername(username: string, viewerId?: string) {
@@ -124,7 +131,7 @@ export class ProfilesService {
 
     const owner = await prisma.user.findUnique({
       where: { id: profile.userId },
-      select: { status: true },
+      select: { status: true, emailVerifiedAt: true },
     });
     if (!owner || owner.status !== 'ACTIVE') {
       throw new NotFoundException('Profile not found');
@@ -141,7 +148,7 @@ export class ProfilesService {
     if (profile.visibility === 'PRIVATE' && profile.userId !== viewerId) {
       throw new ForbiddenException('Profile is private');
     }
-    const detail = await buildProfileDetail(profile);
+    const detail = await buildProfileDetail(profile, owner.emailVerifiedAt);
     let isFollowing = false;
     let isSaved = false;
     if (viewerId && viewerId !== profile.userId) {

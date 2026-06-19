@@ -1,0 +1,58 @@
+﻿{
+    "cli":  {
+                "version":  "\u003e= 13.0.0",
+                "appVersionSource":  "local"
+            },
+    "build":  {
+                  "base":  {
+                               "node":  "20.18.0",
+                               "pnpm":  "9.15.0",
+                               "env":  {
+                                           "CREAAP_DEMO":  "1"
+                                       }
+                           },
+                  "development":  {
+                                      "extends":  "base",
+                                      "developmentClient":  true,
+                                      "distribution":  "internal",
+                                      "android":  {
+                                                      "buildType":  "apk"
+                                                  }
+                                  },
+                  "preview":  {
+                                  "extends":  "base",
+                                  "distribution":  "internal",
+                                  "channel":  "preview",
+                                  "android":  {
+                                                  "buildType":  "apk",
+                                                  "gradleCommand":  ":app:assembleRelease"
+                                              },
+                                  "env":  {
+                                              "CREAAP_DEMO":  "1",
+                                              "EXPO_PUBLIC_API_URL":  "http://192.168.0.5:3001/api/v1",
+                                              "EXPO_PUBLIC_SUPABASE_URL":  "https://iaoayvwohiwuajffsrfn.supabase.co",
+                                              "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY":  "sb_publishable_L2O6njjhBepSZVY3m377MA_SOV_kzxk"
+                                          }
+                              },
+                  "preview-simulator":  {
+                                            "extends":  "preview",
+                                            "ios":  {
+                                                        "simulator":  true
+                                                    }
+                                        },
+                  "production":  {
+                                     "extends":  "base",
+                                     "android":  {
+                                                     "buildType":  "app-bundle"
+                                                 },
+                                     "ios":  {
+                                                 "simulator":  false
+                                             }
+                                 }
+              },
+    "submit":  {
+                   "production":  {
+
+                                  }
+               }
+}

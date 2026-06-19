@@ -28,12 +28,14 @@ import { useFollowProfile } from '@/interactions/useInteractions';
 import { fireInteractionHaptic } from '@/interactions/interactionRules';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout } from '@/theme';
+import { pointerEventsNone, pointerEventsBoxNone } from '@/theme/pointer-events';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useRetentionHome } from '@/hooks/useRetention';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useTabUnreadNotifications } from '@/components/tabs/TabDataProvider';
 import { RetentionHomePanel, RetentionWelcomeBanner } from '@/components/retention/RetentionHomePanel';
 import { DiscoverSwipeHint } from '@/components/discover/DiscoverSwipeHint';
 import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
+import { useTabFocused } from '@/hooks/useTabFocused';
 import { getDiscoverIndex, setDiscoverIndex } from '@/stores/discoverSessionStore';
 
 export default function DiscoverScreen() {
@@ -45,17 +47,13 @@ export default function DiscoverScreen() {
   const pageHeight = windowHeight - insets.top - tabBarHeight;
   const screenStyles = useMemo(() => createStyles(theme, insets.top), [theme, insets.top]);
 
+  const isFocused = useTabFocused();
   const { data, isLoading, refetch, isError } = useDiscoverQueue();
-  const { data: retentionHome } = useRetentionHome();
-  const { data: notifications } = useNotifications();
-  const unreadNotifications = notifications?.filter((n) => !n.readAt).length ?? 0;
+  const { data: retentionHome } = useRetentionHome(isFocused);
+  const unreadNotifications = useTabUnreadNotifications();
   const hintSeen = useSettingsPreferencesStore((s) => s.discoverSwipeHintSeen);
-  const hydratePrefs = useSettingsPreferencesStore((s) => s.hydrate);
   const setHintSeen = useSettingsPreferencesStore((s) => s.setDiscoverSwipeHintSeen);
 
-  useEffect(() => {
-    void hydratePrefs();
-  }, [hydratePrefs]);
   const swipeMutation = useSwipe();
   const impressionMutation = useDiscoverImpression();
   const saveToCollection = useSaveToCollection();
@@ -271,7 +269,10 @@ export default function DiscoverScreen() {
       return;
     }
     setShowMatch(false);
-    startConversation.mutate(matchUser.userId);
+    startConversation.mutate({
+      otherUserId: matchUser.userId,
+      displayName: matchUser.displayName,
+    });
   };
 
   const handleMatchCollaborate = () => {
@@ -318,7 +319,7 @@ export default function DiscoverScreen() {
   ).current;
 
   const floatingSearch = (
-    <View style={screenStyles.topOverlay} pointerEvents="box-none">
+    <View style={[screenStyles.topOverlay, pointerEventsBoxNone]}>
       {retentionHome && retentionHome.checkIn.streak > 1 ? (
         <View style={screenStyles.streakPill}>
           <AppIcon name={TabIcons.sparkles} size={12} color="#F6F2EC" />
@@ -396,7 +397,7 @@ export default function DiscoverScreen() {
     <Screen edges={['top']} style={screenStyles.screen}>
       {floatingSearch}
       {retentionHome?.checkIn.welcomeMessage ? (
-        <View style={screenStyles.welcomeOverlay} pointerEvents="none">
+        <View style={[screenStyles.welcomeOverlay, pointerEventsNone]}>
           <RetentionWelcomeBanner home={retentionHome} compact />
         </View>
       ) : null}
@@ -415,8 +416,9 @@ export default function DiscoverScreen() {
         showsVerticalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 72 }}
-        maxToRenderPerBatch={2}
-        windowSize={3}
+        maxToRenderPerBatch={1}
+        windowSize={2}
+        removeClippedSubviews={Platform.OS !== 'web'}
         getItemLayout={(_, itemIndex) => ({
           length: pageHeight,
           offset: pageHeight * itemIndex,

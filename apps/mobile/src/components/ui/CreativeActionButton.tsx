@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout, hairlineWidth, actionButtonSize } from '@/theme';
+import { pointerEventsNone } from '@/theme/pointer-events';
 import { CursorIcon, type CursorIconName } from './CursorIcon';
 import { useWavePress } from './useWavePress';
 import type { SemanticTheme } from '@/theme/palettes';
@@ -160,11 +161,10 @@ export function CreativeActionButton({
         <>
           {showWave && (
             <AnimatedGradient
-              pointerEvents="none"
               colors={[...theme.interactiveGradient]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
-              style={[StyleSheet.absoluteFill, styles.waveGlow, gradientStyle]}
+              style={[StyleSheet.absoluteFill, styles.waveGlow, gradientStyle, pointerEventsNone]}
             />
           )}
           <CursorIcon

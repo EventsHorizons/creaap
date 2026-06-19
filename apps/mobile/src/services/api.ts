@@ -2,6 +2,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { API_URL } from '../config/api';
 import type { ApiError } from '@creaap/types';
+import { isSupabaseAuthActive, isSupabaseClientConfigured } from '../lib/supabase/authMode';
+import { getSupabaseAccessToken, refreshSupabaseSession } from './supabaseSession';
 
 const TOKEN_KEY = 'creaap_access_token';
 const REFRESH_KEY = 'creaap_refresh_token';
@@ -30,6 +32,11 @@ async function deleteStored(key: string): Promise<void> {
 }
 
 export async function getAccessToken() {
+  if (isSupabaseClientConfigured() || (await isSupabaseAuthActive())) {
+    const supabaseToken = await getSupabaseAccessToken();
+    if (supabaseToken) return supabaseToken;
+    return getStored(TOKEN_KEY);
+  }
   return getStored(TOKEN_KEY);
 }
 
@@ -97,11 +104,23 @@ export async function apiFetch<T>(
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
 
   if (res.status === 401 && retry) {
-    const newToken = await refreshAccessToken();
-    if (newToken) {
-      return apiFetch<T>(path, options, false);
+    if (await isSupabaseAuthActive()) {
+      const refreshed = await refreshSupabaseSession();
+      if (refreshed) {
+        return apiFetch<T>(path, options, false);
+      }
+      const legacyToken = await refreshAccessToken();
+      if (legacyToken) {
+        return apiFetch<T>(path, options, false);
+      }
+      sessionExpiredHandler?.();
+    } else {
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        return apiFetch<T>(path, options, false);
+      }
+      sessionExpiredHandler?.();
     }
-    sessionExpiredHandler?.();
   }
 
   if (!res.ok) {

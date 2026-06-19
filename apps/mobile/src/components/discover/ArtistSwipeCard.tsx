@@ -19,7 +19,7 @@ import { ArtistSwipeCardBody, createCardMediaStyles } from './ArtistSwipeCardBod
 
 const SWIPE_THRESHOLD = SWIPE_CARD_WIDTH * 0.22;
 
-export function ArtistSwipeCard({
+function ArtistSwipeCardInner({
   card,
   isActive,
   onSwipeRight,
@@ -162,5 +162,7 @@ export function ArtistSwipeCard({
     </GestureDetector>
   );
 }
+
+export const ArtistSwipeCard = React.memo(ArtistSwipeCardInner);
 
 export type { ArtistSwipeCardProps } from './artistSwipeCardShared';

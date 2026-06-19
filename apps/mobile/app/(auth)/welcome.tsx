@@ -46,8 +46,8 @@ export default function WelcomeScreen() {
           </View>
 
           <Text style={styles.brand}>Creaap</Text>
-          <Text style={styles.headline}>Descubre, crea y conecta.</Text>
-          <Text style={styles.subline}>{PRODUCT.tagline}</Text>
+          <Text style={styles.headline}>Crea. Conecta. Crece.</Text>
+          <Text style={styles.subline}>Tu espacio creativo en minutos.</Text>
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(100).duration(480).springify()} style={styles.visual}>
@@ -74,7 +74,7 @@ export default function WelcomeScreen() {
 
         <Animated.View entering={FadeInUp.delay(180).duration(480).springify()} style={styles.actions}>
           <PremiumHeroCta
-            title="Comenzar"
+            title="Crear cuenta"
             onPress={() => {
               bump();
               router.push('/(auth)/register');

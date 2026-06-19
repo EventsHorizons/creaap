@@ -3,6 +3,7 @@ import { View, StyleSheet, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, hairlineWidth } from '@/theme';
+import { pointerEventsNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
 import { AppIcon, TabIcons } from '@/components/ui/Icon';
@@ -44,8 +45,7 @@ export function ProfileHero({
       <LinearGradient
         colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.05)', 'rgba(0,0,0,0.55)']}
         locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, pointerEventsNone]}
       />
 
       <View style={[styles.topBar, { paddingTop: topInset + spacing.sm }]}>

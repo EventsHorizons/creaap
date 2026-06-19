@@ -1,0 +1,8 @@
+# Ignore monorepo paths not needed for EAS Build
+../../apps/api/dist
+../../apps/api/uploads
+../../apps/admin
+../../apps/web
+**/.git
+**/.expo-test-export
+**/.expo-export-test

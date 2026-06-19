@@ -15,6 +15,7 @@ import Animated from 'react-native-reanimated';
 import type { DiscoverCard } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout, fonts } from '@/theme';
+import { pointerEventsNone, pointerEventsBoxNone } from '@/theme/pointer-events';
 import type { SemanticTheme } from '@/theme/palettes';
 import { SkillTags } from '@/components/ui/SkillTags';
 import { INTERACTION_RULES } from '@/interactions/interactionRules';
@@ -72,28 +73,27 @@ export function ArtistSwipeCardBody({
       <LinearGradient
         colors={['transparent', 'rgba(8, 8, 10, 0.45)', 'rgba(8, 8, 10, 0.88)']}
         locations={[0.5, 0.78, 1]}
-        style={styles.mediaFade}
-        pointerEvents="none"
+        style={[styles.mediaFade, pointerEventsNone]}
       />
 
       <Animated.View
-        pointerEvents="none"
         style={[
           styles.swipeEdge,
           styles.swipeEdgeRight,
           { backgroundColor: `rgba(${likeRgb}, 0.92)` },
           likeEdgeStyle,
+          pointerEventsNone,
         ]}
       >
         <Text style={styles.swipeHint}>{INTERACTION_RULES.swipe_right.label}</Text>
       </Animated.View>
       <Animated.View
-        pointerEvents="none"
         style={[
           styles.swipeEdge,
           styles.swipeEdgeLeft,
           { backgroundColor: `rgba(${inspireRgb}, 0.88)` },
           inspireEdgeStyle,
+          pointerEventsNone,
         ]}
       >
         <Text style={styles.swipeHint}>{INTERACTION_RULES.swipe_left.label}</Text>
@@ -122,7 +122,7 @@ export function ArtistSwipeCardBody({
         </Pressable>
       )}
 
-      <View style={styles.bottomOverlay} pointerEvents="box-none">
+      <View style={[styles.bottomOverlay, pointerEventsBoxNone]}>
         <Pressable
           style={styles.identityBlock}
           onPress={onTap}

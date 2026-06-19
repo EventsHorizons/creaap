@@ -8,7 +8,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Input } from '@/components/ui/Input';
 import { ChipGrid } from '@/components/ui/Chip';
@@ -165,12 +165,16 @@ export function RegisterFlow({ minStep, maxStep, onExit }: RegisterFlowProps) {
   };
 
   const handleRegister = async () => {
-    await register({
+    const result = await register({
       email: draft.email.trim(),
       password,
       displayName: draft.displayName.trim(),
       username: draft.username.trim().toLowerCase(),
     });
+    if (result && 'needsOtpVerification' in result && result.needsOtpVerification) {
+      router.replace(`/(auth)/verify-otp?email=${encodeURIComponent(result.email)}` as Href);
+      return;
+    }
     patch({ step: 3 });
   };
 

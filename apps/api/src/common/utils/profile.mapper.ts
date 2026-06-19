@@ -4,7 +4,10 @@ export type ProfileWithReputation = Profile & {
   reputation: Pick<ReputationScore, 'score' | 'tier'> | ReputationScore | null;
 };
 
-export function toProfileSummary(profile: ProfileWithReputation) {
+export function toProfileSummary(
+  profile: ProfileWithReputation,
+  options?: { emailVerified?: boolean },
+) {
   return {
     id: profile.id,
     userId: profile.userId,
@@ -20,6 +23,7 @@ export function toProfileSummary(profile: ProfileWithReputation) {
     reputationScore: profile.reputation?.score ?? 0,
     reputationTier: profile.reputation?.tier ?? 'EMERGING',
     isVerified: profile.isVerified,
+    accountVerified: options?.emailVerified ?? false,
     visibility: profile.visibility,
   };
 }

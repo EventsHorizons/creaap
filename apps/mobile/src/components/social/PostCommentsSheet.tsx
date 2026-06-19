@@ -17,6 +17,7 @@ import { AppModal } from '@/components/ui/AppModal';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth } from '@/theme';
+import { pointerEventsBoxNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
 import { AppIcon, TabIcons } from '@/components/ui/Icon';
@@ -105,8 +106,7 @@ export function PostCommentsSheet({ visible, postId, postTitle, onClose }: PostC
       </TouchableWithoutFeedback>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.keyboardWrap}
-        pointerEvents="box-none"
+        style={[styles.keyboardWrap, pointerEventsBoxNone]}
       >
         <Animated.View entering={SlideInDown.duration(240)} style={styles.sheet}>
           <View style={styles.header}>

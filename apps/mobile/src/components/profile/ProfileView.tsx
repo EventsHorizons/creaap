@@ -25,6 +25,7 @@ import { useEnteringFadeDown } from '@/hooks/useEnteringAnimation';
 import { impactAsync, selectionAsync, Haptics } from '@/utils/haptics';
 
 import { useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -125,6 +126,7 @@ export function ProfileView({
 
   const tabBarHeight = useSafeTabBarHeight(embeddedInTabs);
 
+  const isFocused = useIsFocused();
   const authUser = useAuthStore((s) => s.user);
 
   const { colors } = useTheme();
@@ -139,7 +141,10 @@ export function ProfileView({
 
 
 
-  const { data: profile, isLoading, isError, refetch } = useProfile(username);
+  const { data: profile, isLoading, isError, refetch } = useProfile(
+    username,
+    !embeddedInTabs || isFocused,
+  );
 
   const saveToCollection = useSaveToCollection();
 
@@ -276,7 +281,10 @@ export function ProfileView({
 
     }
 
-    startConversation.mutate(profile.userId);
+    startConversation.mutate({
+      otherUserId: profile.userId,
+      displayName: profile.displayName,
+    });
 
   }, [profile?.userId, startConversation]);
 
@@ -505,7 +513,7 @@ export function ProfileView({
           location={profile.location}
 
           isVerified={profile.isVerified}
-
+          accountVerified={profile.accountVerified ?? false}
           reputationScore={stats.reputation ?? profile.reputationScore}
 
           reputationTier={profile.reputationTier}

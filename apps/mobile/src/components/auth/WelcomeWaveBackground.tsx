@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
@@ -18,6 +18,7 @@ import {
   welcomeMeshOrbAlpha,
   welcomeMeshPalette,
 } from './welcomeMeshPalette';
+import { pointerEventsNone } from '@/theme/pointer-events';
 
 export type WelcomeWaveBackgroundProps = {
   pulse?: SharedValue<number>;
@@ -125,7 +126,7 @@ export function WelcomeWaveBackground({ pulse: externalPulse }: WelcomeWaveBackg
   const orbSize = useMemo(() => Math.max(width, height) * 0.95, [width, height]);
 
   return (
-    <View style={[styles.root, { backgroundColor: base }]} pointerEvents="none">
+    <View style={[styles.root, { backgroundColor: base }, pointerEventsNone]}>
       <View style={styles.canvas}>
         <MeshOrb
           colors={[purpleGlow, purple]}
@@ -184,11 +185,17 @@ export function WelcomeWaveBackground({ pulse: externalPulse }: WelcomeWaveBackg
         />
       </View>
 
-      <BlurView
-        intensity={welcomeMeshPalette.blurIntensity}
-        tint="dark"
-        style={StyleSheet.absoluteFillObject}
-      />
+      {Platform.OS === 'web' ? (
+        <BlurView
+          intensity={welcomeMeshPalette.blurIntensity}
+          tint="dark"
+          style={StyleSheet.absoluteFillObject}
+        />
+      ) : (
+        <View
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(10, 10, 10, 0.35)' }]}
+        />
+      )}
 
       <LinearGradient
         colors={[

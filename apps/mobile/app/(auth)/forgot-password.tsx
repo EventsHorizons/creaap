@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { apiFetch } from '@/services/api';
 import { getSafeErrorMessage } from '@/utils/safeError';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -30,14 +30,10 @@ export default function ForgotPasswordScreen() {
     }
     setLoading(true);
     try {
-      const res = await apiFetch<{ message: string; devResetToken?: string }>(
-        '/auth/forgot-password',
-        { method: 'POST', body: JSON.stringify({ email: email.trim() }) },
-        false,
-      );
-      setMessage(res.message);
-      if (res.devResetToken) {
-        setDevToken(res.devResetToken);
+      const result = await useAuthStore.getState().forgotPassword(email.trim());
+      setMessage('Si el email existe, recibirás instrucciones para restablecer tu contraseña.');
+      if (result.devResetToken) {
+        setDevToken(result.devResetToken);
       }
     } catch (e) {
       setError(getSafeErrorMessage(e, 'No se pudo procesar la solicitud'));
@@ -55,7 +51,7 @@ export default function ForgotPasswordScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <ScreenHeader
             title="Recuperar contraseña"
-            subtitle="Te enviaremos un enlace si el email está registrado"
+            subtitle="Te enviaremos un enlace a tu correo si la cuenta existe"
             showBack
             backFallback="/(auth)/login"
             large

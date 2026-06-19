@@ -6,10 +6,52 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 
 const config = getDefaultConfig(projectRoot);
 
-config.watchFolders = [monorepoRoot];
+config.projectRoot = projectRoot;
+
+if (!config.watchFolders.includes(monorepoRoot)) {
+  config.watchFolders.push(monorepoRoot);
+}
+
 config.resolver.nodeModulesPaths = [
-  path.resolve(projectRoot, 'node_modules'),
   path.resolve(monorepoRoot, 'node_modules'),
+  path.resolve(projectRoot, 'node_modules'),
 ];
+
+const fs = require('fs');
+
+function resolvePackage(name) {
+  const rootPkg = path.resolve(monorepoRoot, 'node_modules', name);
+  if (fs.existsSync(rootPkg)) return rootPkg;
+  return path.resolve(projectRoot, 'node_modules', name);
+}
+
+// Pin single copies — avoids Expo Go native/JS mismatch from duplicate hoists.
+config.resolver.extraNodeModules = {
+  react: resolvePackage('react'),
+  'react-native': resolvePackage('react-native'),
+  'react-native-svg': resolvePackage('react-native-svg'),
+};
+
+const blockList = config.resolver.blockList;
+const extraBlocks = [
+  /apps[\\/]api[\\/]dist[\\/].*/,
+  /[\\/]\\.git[\\/].*/,
+];
+config.resolver.blockList = Array.isArray(blockList)
+  ? [...blockList, ...extraBlocks]
+  : extraBlocks;
+
+const otelShim = path.resolve(projectRoot, 'src/lib/supabase/otel-shim.js');
+const defaultResolveRequest = config.resolver.resolveRequest;
+
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === '@opentelemetry/api') {
+    return { filePath: otelShim, type: 'sourceFile' };
+  }
+  if (defaultResolveRequest) {
+    return defaultResolveRequest(context, moduleName, platform);
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
 
 module.exports = config;

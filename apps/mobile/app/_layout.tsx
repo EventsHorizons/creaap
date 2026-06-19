@@ -1,10 +1,12 @@
-import { useEffect, useCallback, useMemo } from 'react';
+import 'react-native-gesture-handler';
+import 'react-native-reanimated';
+import { useEffect, useMemo } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
@@ -17,24 +19,55 @@ import {
   JetBrainsMono_400Regular,
   JetBrainsMono_500Medium,
 } from '@expo-google-fonts/jetbrains-mono';
-import { brand } from '@/theme/tokens';
 import { useAuthStore, initAuthSessionHandler } from '@/stores/authStore';
+import { preloadSupabaseAuthStatus } from '@/lib/supabase/authMode';
+import { useSupabaseAuthListener } from '@/hooks/useSupabaseAuth';
+import { useAuthDeepLink } from '@/hooks/useAuthDeepLink';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { ExperienceProvider } from '@/components/experience/ExperienceProvider';
 import { useWebStackA11yFix } from '@/hooks/useWebStackA11yFix';
+import React from 'react';
 
-SplashScreen.preventAutoHideAsync();
+if (Platform.OS !== 'web') {
+  SplashScreen.preventAutoHideAsync().catch(() => undefined);
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
+      staleTime: 60_000,
+      gcTime: 10 * 60_000,
       refetchOnWindowFocus: false,
+      refetchOnMount: false,
     },
   },
 });
+
+class RootErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#FAFAFA' }}>
+          <Text style={{ fontSize: 18, fontWeight: '600', marginBottom: 12 }}>Error al cargar Creaap</Text>
+          <Text style={{ fontSize: 14, color: '#555' }} selectable>
+            {this.state.error.message}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function RootNavigator() {
   const { colors, isDark } = useTheme();
@@ -54,6 +87,8 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: styles.stack }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="auth/callback" options={{ animation: 'fade' }} />
+        <Stack.Screen name="auth/reset-password" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
@@ -72,7 +107,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const hydrate = useAuthStore((s) => s.hydrate);
-  const [fontsLoaded] = useFonts({
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  useSupabaseAuthListener();
+  useAuthDeepLink();
+  const [fontsLoaded, fontError] = useFonts({
     Outfit_400Regular,
     Outfit_500Medium,
     Outfit_600SemiBold,
@@ -83,26 +121,39 @@ export default function RootLayout() {
 
   useEffect(() => {
     initAuthSessionHandler();
+    preloadSupabaseAuthStatus();
     hydrate();
   }, [hydrate]);
 
-  const onLayout = useCallback(async () => {
-    if (fontsLoaded) await SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+  useEffect(() => {
+    if (!fontsLoaded && !fontError) return;
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: brand.dark.background }} onLayout={onLayout} />;
-  }
+  useEffect(() => {
+    if (!isHydrated) return;
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, [isHydrated]);
+
+  useEffect(() => {
+    const ms = Platform.OS === 'web' ? 2_000 : 3_000;
+    const id = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => undefined);
+    }, ms);
+    return () => clearTimeout(id);
+  }, []);
 
   return (
-    <SafeAreaProvider onLayout={onLayout}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <ExperienceProvider>
-            <RootNavigator />
-          </ExperienceProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <RootErrorBoundary>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <ExperienceProvider>
+              <RootNavigator />
+            </ExperienceProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </RootErrorBoundary>
   );
 }
