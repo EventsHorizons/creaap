@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, layout, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';

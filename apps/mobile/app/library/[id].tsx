@@ -5,7 +5,7 @@ import { Screen, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { useCollectionDetail } from '@/hooks/useConnect';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth } from '@/theme';

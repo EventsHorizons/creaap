@@ -14,7 +14,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { useReport } from '@/hooks/useTrust';
 import type { ReportReason, ReportTargetType } from '@creaap/types';
 

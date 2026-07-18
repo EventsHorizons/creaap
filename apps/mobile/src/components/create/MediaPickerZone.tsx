@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, layout, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';

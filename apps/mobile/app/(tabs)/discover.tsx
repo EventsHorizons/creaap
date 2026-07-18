@@ -4,8 +4,6 @@ import {
   StyleSheet,
   FlatList,
   useWindowDimensions,
-  Alert,
-  Share,
   Platform,
   ScrollView,
   Text,
@@ -14,18 +12,20 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DiscoverCard, ProfileSummary } from '@creaap/types';
 import { NAV } from '@/content/navigationCopy';
+import { ASYNC_COPY, DISCOVER_STATES } from '@/content/screenStates';
 import { ArtistSwipeCard } from '@/components/discover/ArtistSwipeCard';
 import { MatchModal } from '@/components/discover/MatchModal';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { AsyncScreenBody } from '@/components/ui/AsyncScreenBody';
 import { Screen } from '@/components/ui/ScreenHeader';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { useDiscoverQueue, useSwipe, useDiscoverImpression } from '@/hooks/useDiscover';
 import { useSaveToCollection } from '@/hooks/useCollections';
+import { useLikePost } from '@/hooks/useFeed';
 import { useStartConversation, useRequestCollaboration } from '@/hooks/useChatActions';
-import { useFollowProfile } from '@/interactions/useInteractions';
-import { fireInteractionHaptic } from '@/interactions/interactionRules';
+import { showInteractionFeedback } from '@/stores/interactionFeedbackStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout } from '@/theme';
 import { pointerEventsNone, pointerEventsBoxNone } from '@/theme/pointer-events';
@@ -34,6 +34,7 @@ import { useRetentionHome } from '@/hooks/useRetention';
 import { useTabUnreadNotifications } from '@/components/tabs/TabDataProvider';
 import { RetentionHomePanel, RetentionWelcomeBanner } from '@/components/retention/RetentionHomePanel';
 import { DiscoverSwipeHint } from '@/components/discover/DiscoverSwipeHint';
+import { shareContent } from '@/utils/shareContent';
 import { useSettingsPreferencesStore } from '@/stores/settingsPreferencesStore';
 import { useTabFocused } from '@/hooks/useTabFocused';
 import { getDiscoverIndex, setDiscoverIndex } from '@/stores/discoverSessionStore';
@@ -57,7 +58,7 @@ export default function DiscoverScreen() {
   const swipeMutation = useSwipe();
   const impressionMutation = useDiscoverImpression();
   const saveToCollection = useSaveToCollection();
-  const followProfile = useFollowProfile();
+  const likePost = useLikePost();
   const startConversation = useStartConversation();
   const requestCollaboration = useRequestCollaboration();
   const [index, setIndex] = useState(() => getDiscoverIndex());
@@ -66,7 +67,7 @@ export default function DiscoverScreen() {
   const [matchUser, setMatchUser] = useState<ProfileSummary | null>(null);
   const [showMatch, setShowMatch] = useState(false);
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
-  const [followedIds, setFollowedIds] = useState<Set<string>>(() => new Set());
+  const [likedPostIds, setLikedPostIds] = useState<Set<string>>(() => new Set());
   const listRef = useRef<FlatList<DiscoverCard>>(null);
   const cardsRef = useRef<DiscoverCard[]>([]);
   const activeCardRef = useRef<DiscoverCard | null>(null);
@@ -89,10 +90,10 @@ export default function DiscoverScreen() {
       }
       return next;
     });
-    setFollowedIds((prev) => {
+    setLikedPostIds((prev) => {
       const next = new Set(prev);
       for (const card of cards) {
-        if (card.isFollowing) next.add(card.profileId);
+        if (card.featuredPostId && card.isPostLiked) next.add(card.featuredPostId);
       }
       return next;
     });
@@ -141,9 +142,7 @@ export default function DiscoverScreen() {
     async (card: DiscoverCard, direction: 'RIGHT_PROFILE_LIKE' | 'LEFT_CONTENT_INTEREST') => {
       const dwellMs = getActiveDwellMs();
       flushImpression(card, viewStartedAtRef.current);
-      await fireInteractionHaptic(
-        direction === 'RIGHT_PROFILE_LIKE' ? 'swipe_right' : 'swipe_left',
-      );
+      // Haptic lo dispara ArtistSwipeCard al confirmar el gesto (evitar doble feedback).
       try {
         const result = await swipeMutation.mutateAsync({
           targetId: card.profileId,
@@ -171,40 +170,42 @@ export default function DiscoverScreen() {
           setShowMatch(true);
         }
       } catch {
-        Alert.alert(
-          'Error',
-          'No se pudo registrar tu acción. Comprueba la conexión e inténtalo de nuevo.',
-        );
+        showInteractionFeedback(DISCOVER_STATES.swipeError, 'neutral');
       }
     },
     [swipeMutation, flushImpression, getActiveDwellMs],
   );
 
-  const handleFollow = useCallback(
+  const handleLike = useCallback(
     (card: DiscoverCard) => {
-      const already = followedIds.has(card.profileId);
-      const nextFollow = !already;
-      setFollowedIds((prev) => {
+      if (!card.featuredPostId) {
+        showInteractionFeedback('Entra al perfil para ver su obra', 'neutral');
+        return;
+      }
+      const postId = card.featuredPostId;
+      const already = likedPostIds.has(postId);
+      const nextLike = !already;
+      setLikedPostIds((prev) => {
         const next = new Set(prev);
-        if (nextFollow) next.add(card.profileId);
-        else next.delete(card.profileId);
+        if (nextLike) next.add(postId);
+        else next.delete(postId);
         return next;
       });
-      followProfile.mutate(
-        { profileId: card.profileId, follow: nextFollow },
+      likePost.mutate(
+        { postId, like: nextLike },
         {
           onError: () => {
-            setFollowedIds((prev) => {
+            setLikedPostIds((prev) => {
               const next = new Set(prev);
-              if (already) next.add(card.profileId);
-              else next.delete(card.profileId);
+              if (already) next.add(postId);
+              else next.delete(postId);
               return next;
             });
           },
         },
       );
     },
-    [followedIds, followProfile],
+    [likedPostIds, likePost],
   );
 
   const handleSave = useCallback(
@@ -238,33 +239,27 @@ export default function DiscoverScreen() {
     [savedIds, saveToCollection],
   );
 
-  const handleCollaborate = useCallback(
-    (card: DiscoverCard) => {
-      if (!card.userId) {
-        Alert.alert('No disponible', 'No se pudo enviar la propuesta.');
-        return;
-      }
-      requestCollaboration.mutate(card.userId);
-    },
-    [requestCollaboration],
-  );
-
   const handleShare = useCallback(async (card: DiscoverCard) => {
-    await fireInteractionHaptic('share');
     const discipline = card.disciplines[0] ?? 'creativo';
-    try {
-      await Share.share({
-        message: `${card.displayName} · ${discipline} en Creaap`,
-        url: Platform.OS === 'ios' ? `https://creaap.app/profile/${card.username}` : undefined,
-      });
-    } catch {
-      // user dismissed
-    }
+    await shareContent({
+      title: `${card.displayName} · ${discipline} en Creaap`,
+      url: `https://creaap.app/profile/${card.username}`,
+    });
   }, []);
+
+  const getCardActionLoading = useCallback(
+    (card: DiscoverCard) => ({
+      like:
+        likePost.isPending && likePost.variables?.postId === card.featuredPostId,
+      save:
+        saveToCollection.isPending && saveToCollection.variables?.profileId === card.profileId,
+    }),
+    [likePost.isPending, likePost.variables, saveToCollection.isPending, saveToCollection.variables],
+  );
 
   const handleMatchMessage = () => {
     if (!matchUser?.userId) {
-      Alert.alert('No disponible', 'No se pudo abrir el chat.');
+      showInteractionFeedback(DISCOVER_STATES.matchChatUnavailable, 'neutral');
       setShowMatch(false);
       return;
     }
@@ -277,7 +272,7 @@ export default function DiscoverScreen() {
 
   const handleMatchCollaborate = () => {
     if (!matchUser?.userId) {
-      Alert.alert('No disponible', 'No se pudo enviar la propuesta.');
+      showInteractionFeedback(DISCOVER_STATES.matchCollabUnavailable, 'neutral');
       setShowMatch(false);
       return;
     }
@@ -346,54 +341,53 @@ export default function DiscoverScreen() {
     </View>
   );
 
-  if (isLoading) {
-    return (
-      <Screen edges={['top']} style={screenStyles.screen}>
-        {floatingSearch}
-        <LoadingSkeleton variant="card" />
-      </Screen>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Screen edges={['top']} style={screenStyles.screen}>
-        {floatingSearch}
-        <EmptyState
-          iconName={TabIcons.discover}
-          title="Error al cargar"
-          description="No pudimos conectar con el servidor. Revisa tu conexión."
-          actionLabel="Reintentar"
-          onAction={() => refetch()}
-        />
-      </Screen>
-    );
-  }
-
-  if (cards.length === 0) {
-    return (
-      <Screen edges={['top']} style={screenStyles.screen}>
-        {floatingSearch}
-        <ScrollView contentContainerStyle={screenStyles.emptyScroll}>
-          {retentionHome ? (
-            <>
-              <RetentionWelcomeBanner home={retentionHome} compact />
-              <RetentionHomePanel home={retentionHome} showWelcome={false} />
-            </>
-          ) : null}
-          <EmptyState
-            iconName={TabIcons.discover}
-            title="No hay perfiles nuevos"
-            description="Vuelve mañana o revisa tu selección de hoy. Creativos afines aparecen según tu estilo."
-            actionLabel={NAV.goFeed}
-            onAction={() => router.push('/(tabs)/feed')}
-          />
-        </ScrollView>
-      </Screen>
-    );
-  }
+  const asyncStatus =
+    isLoading ? 'loading' : isError ? 'error' : cards.length === 0 ? 'empty' : 'ready';
 
   return (
+    <AsyncScreenBody
+      status={asyncStatus}
+      loading={
+        <Screen edges={['top']} style={screenStyles.screen}>
+          {floatingSearch}
+          <LoadingSkeleton variant="card" />
+        </Screen>
+      }
+      error={
+        <Screen edges={['top']} style={screenStyles.screen}>
+          {floatingSearch}
+          <EmptyState
+            variant="error"
+            iconName={TabIcons.discover}
+            title={ASYNC_COPY.errorTitle}
+            description={DISCOVER_STATES.errorDescription}
+            actionLabel={ASYNC_COPY.retryLabel}
+            onAction={() => refetch()}
+          />
+        </Screen>
+      }
+      empty={
+        <Screen edges={['top']} style={screenStyles.screen}>
+          {floatingSearch}
+          <ScrollView contentContainerStyle={screenStyles.emptyScroll}>
+            {retentionHome ? (
+              <>
+                <RetentionWelcomeBanner home={retentionHome} compact />
+                <RetentionHomePanel home={retentionHome} showWelcome={false} />
+              </>
+            ) : null}
+            <EmptyState
+              variant="empty"
+              iconName={TabIcons.discover}
+              title={DISCOVER_STATES.emptyTitle}
+              description={DISCOVER_STATES.emptyDescription}
+              actionLabel={NAV.goFeed}
+              onAction={() => router.push('/(tabs)/feed')}
+            />
+          </ScrollView>
+        </Screen>
+      }
+    >
     <Screen edges={['top']} style={screenStyles.screen}>
       {floatingSearch}
       {retentionHome?.checkIn.welcomeMessage ? (
@@ -439,12 +433,12 @@ export default function DiscoverScreen() {
               onSwipeLeft={() => registerSwipe(item, 'LEFT_CONTENT_INTEREST')}
               onTap={() => router.push(`/profile/${item.username}`)}
               onLongPress={() => router.push(`/profile/${item.username}`)}
-              onFollow={() => handleFollow(item)}
+              onLike={() => handleLike(item)}
               onSave={() => handleSave(item)}
-              onCollaborate={() => handleCollaborate(item)}
               onShare={() => handleShare(item)}
               isSaved={savedIds.has(item.profileId)}
-              isFollowing={followedIds.has(item.profileId)}
+              isLiked={item.featuredPostId ? likedPostIds.has(item.featuredPostId) : false}
+              actionLoading={getCardActionLoading(item)}
             />
           </View>
         )}
@@ -458,6 +452,7 @@ export default function DiscoverScreen() {
         onCollaborate={handleMatchCollaborate}
       />
     </Screen>
+    </AsyncScreenBody>
   );
 }
 

@@ -1,49 +1,53 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { CreativeActionButton } from '@/components/ui/CreativeActionButton';
+import { getInteractionRule } from '@/interactions/interactionRules';
 import { layout, iconButtonSizes } from '@/theme';
 import type { DiscoverCardActionRailProps } from './DiscoverCardActionRail';
 
 const ACTION_SIZE = iconButtonSizes.md;
 const WEB_ACTION_ATTRS = { 'data-creaap-card-action': 'true' } as Record<string, string>;
 
-/** Web — no GestureDetector (avoids findDOMNode deprecation). */
 export function DiscoverCardActionRail({
-  isFollowing,
+  isLiked,
   isSaved,
-  onFollow,
+  loading = {},
+  onLike,
   onSave,
-  onCollaborate,
   onShare,
 }: DiscoverCardActionRailProps) {
   const styles = useMemo(() => createStyles(), []);
+  const likeRule = getInteractionRule('like');
+  const saveRule = getInteractionRule('save');
 
   return (
     <View style={styles.actionRail} {...WEB_ACTION_ATTRS}>
       <CreativeActionButton
-        action="follow"
+        action="like"
         variant="overlay"
         size={ACTION_SIZE}
-        active={isFollowing}
-        onPress={onFollow}
+        active={isLiked}
+        loading={loading.like}
+        disabled={loading.like}
+        onPress={onLike}
+        accessibilityLabel={isLiked ? likeRule.activeLabel ?? 'Te gusta' : likeRule.label}
       />
       <CreativeActionButton
         action="save"
         variant="overlay"
         size={ACTION_SIZE}
         active={isSaved}
+        loading={loading.save}
+        disabled={loading.save}
         onPress={onSave}
-      />
-      <CreativeActionButton
-        action="collaborate"
-        variant="overlay"
-        size={ACTION_SIZE}
-        onPress={onCollaborate}
+        accessibilityLabel={isSaved ? saveRule.activeLabel : saveRule.label}
       />
       <CreativeActionButton
         action="share"
         variant="overlay"
         size={ACTION_SIZE}
+        loading={loading.share}
+        disabled={loading.share}
         onPress={onShare}
       />
     </View>

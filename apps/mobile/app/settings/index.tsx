@@ -40,9 +40,10 @@ export default function SettingsHubScreen() {
     );
     if (!confirmed) return;
 
-    await logout();
     queryClient.clear();
+    // Navigate immediately; logout clears state first and cleans storage with timeout.
     router.replace('/(auth)/welcome');
+    await logout();
   }, [logout, queryClient, router]);
 
   return (
@@ -72,6 +73,15 @@ export default function SettingsHubScreen() {
                 isLast={index === SETTINGS_SECTIONS.length - 1}
               />
             ))}
+          </SettingsGroup>
+
+          <SettingsGroup title="Carrera">
+            <SettingsRow
+              label="Creaap Pro"
+              description="Analytics y herramientas — Free sigue completo"
+              onPress={() => router.push('/premium' as Href)}
+              isLast
+            />
           </SettingsGroup>
 
           <SettingsGroup>

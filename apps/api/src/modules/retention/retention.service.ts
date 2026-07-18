@@ -4,6 +4,8 @@ import { RecommendationService } from '../recommendations/recommendation.service
 import { BlockEnforcementService } from '../trust/block-enforcement.service';
 import { toProfileSummary } from '../../common/utils/profile.mapper';
 import { RetentionNotificationsService } from './retention-notifications.service';
+import { GrowthService } from '../growth/growth.service';
+import { GROWTH_EVENTS } from '../growth/growth.events';
 
 function dateKey(d = new Date()) {
   return d.toISOString().slice(0, 10);
@@ -44,6 +46,7 @@ export class RetentionService {
     private recommendations: RecommendationService,
     private blockEnforcement: BlockEnforcementService,
     private retentionNotifications: RetentionNotificationsService,
+    private growth: GrowthService,
   ) {}
 
   async checkIn(userId: string) {
@@ -127,6 +130,12 @@ export class RetentionService {
       weekKey,
     );
 
+    void this.growth.track(userId, GROWTH_EVENTS.session_check_in, {
+      streak,
+      isNewStreakDay,
+      hoursAway: Math.round(hoursAway),
+    });
+
     return {
       streak,
       streakExtended,
@@ -163,13 +172,27 @@ export class RetentionService {
       hoursAway: Math.round(hoursAway),
     };
 
+    const [progress, digest] = await Promise.all([
+      this.growth.getProgress(userId),
+      this.growth.getDigest(userId),
+    ]);
+
+    const suggestedActions = this.buildSuggestedActions(
+      summary,
+      dailyPicks,
+      savedHighlights,
+      progress,
+    );
+
     return {
       checkIn,
       summary,
       dailyPicks,
       savedHighlights,
-      suggestedActions: this.buildSuggestedActions(summary, dailyPicks, savedHighlights),
+      suggestedActions,
       weeklyPulse,
+      progress,
+      digest,
     };
   }
 
@@ -197,8 +220,19 @@ export class RetentionService {
     summary: Awaited<ReturnType<RetentionService['buildSummary']>>,
     dailyPicks: Awaited<ReturnType<RetentionService['buildDailyPicks']>>,
     savedHighlights: Awaited<ReturnType<RetentionService['getSavedHighlights']>>,
+    progress?: Awaited<ReturnType<GrowthService['getProgress']>>,
   ) {
     const actions: Array<{ id: string; label: string; reason: string; route: string }> = [];
+
+    const nextSignal = progress?.signals.find((s) => !s.complete);
+    if (nextSignal?.route) {
+      actions.push({
+        id: `progress-${nextSignal.id}`,
+        label: nextSignal.label,
+        reason: nextSignal.detail,
+        route: nextSignal.route,
+      });
+    }
 
     if (dailyPicks.profiles.length > 0) {
       actions.push({

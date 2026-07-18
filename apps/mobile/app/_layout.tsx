@@ -21,6 +21,8 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 import { useAuthStore, initAuthSessionHandler } from '@/stores/authStore';
 import { preloadSupabaseAuthStatus } from '@/lib/supabase/authMode';
+import { ensureSupabaseBootstrapped } from '@/lib/supabase/sessionBootstrap';
+import { refreshSupabaseHostStatus } from '@/lib/supabase/client';
 import { useSupabaseAuthListener } from '@/hooks/useSupabaseAuth';
 import { useAuthDeepLink } from '@/hooks/useAuthDeepLink';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
@@ -94,6 +96,7 @@ function RootNavigator() {
         <Stack.Screen name="create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="profile/[username]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="premium" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="opportunities" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="collaborations" options={{ animation: 'slide_from_right' }} />
@@ -120,9 +123,24 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    initAuthSessionHandler();
-    preloadSupabaseAuthStatus();
-    hydrate();
+    let cancelled = false;
+    void (async () => {
+      const { reachable } = await ensureSupabaseBootstrapped();
+      if (cancelled) return;
+      await refreshSupabaseHostStatus();
+      if (cancelled) return;
+      initAuthSessionHandler();
+      preloadSupabaseAuthStatus();
+      await hydrate();
+      if (!reachable && typeof console !== 'undefined') {
+        console.warn(
+          '[Creaap] Supabase Auth unreachable via API. Cleared local session. Restore/unpause the project, then reload.',
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [hydrate]);
 
   useEffect(() => {

@@ -15,6 +15,7 @@ export type InteractionId =
 export interface InteractionRule {
   id: InteractionId;
   label: string;
+  activeLabel?: string;
   verb: string;
   description: string;
   /** Whether this action feeds the recommendation engine */
@@ -28,11 +29,11 @@ export interface InteractionRule {
  *
  * | Acción          | Significado                                      | Ámbito   |
  * |-----------------|--------------------------------------------------|----------|
- * | Swipe derecha   | Conectar — interés en la persona (puede hacer match) | Perfil   |
- * | Swipe izquierda | Inspirar — me gusta su estilo creativo           | Perfil   |
- * | Seguir          | Seguir — ver sus publicaciones en tu feed          | Perfil   |
- * | Guardar         | Guardar — referencia privada para después          | Post/Perfil |
- * | Me gusta        | Me gusta — aprecio este contenido                  | Post     |
+ * | Swipe derecha   | Me interesa — afinidad con el creativo (puede match) | Perfil |
+ * | Swipe izquierda | Pasar — no te interesa ahora                         | Perfil |
+ * | Seguir          | Seguir — ver sus publicaciones en tu feed            | Perfil |
+ * | Guardar         | Guardar — referencia privada                         | Post/Perfil |
+ * | Me gusta (❤️)   | Me gusta — aprecio esta obra/publicación             | Post   |
  * | Comentar        | Comentar — conversación sobre la pieza             | Post     |
  * | Compartir       | Compartir — enviar fuera de Creaap                 | Cualquiera |
  * | Colaborar       | Colaborar — proponer un proyecto conjunto          | Perfil   |
@@ -40,18 +41,18 @@ export interface InteractionRule {
 export const INTERACTION_RULES: Record<InteractionId, InteractionRule> = {
   swipe_right: {
     id: 'swipe_right',
-    label: 'Conectar',
-    verb: 'Conectar',
-    description: 'Te interesa colaborar. Si la otra persona también, hacéis match.',
+    label: 'Me interesa',
+    verb: 'Me interesa',
+    description: 'Te interesa este creativo. Si también le interesas, hacéis match.',
     tracksTaste: true,
     haptic: Haptics.ImpactFeedbackStyle.Medium,
     activeFeedback: 'coral',
   },
   swipe_left: {
     id: 'swipe_left',
-    label: 'Inspirar',
-    verb: 'Inspirar',
-    description: 'Te inspira su estilo. Verás más obra parecida.',
+    label: 'Pasar',
+    verb: 'Pasar',
+    description: 'No te interesa ahora. Verás otros perfiles.',
     tracksTaste: true,
     haptic: Haptics.ImpactFeedbackStyle.Light,
     activeFeedback: 'amethyst',
@@ -59,6 +60,7 @@ export const INTERACTION_RULES: Record<InteractionId, InteractionRule> = {
   follow: {
     id: 'follow',
     label: 'Seguir',
+    activeLabel: 'Siguiendo',
     verb: 'Seguir',
     description: 'Sigue a este creativo para ver su obra en tu feed.',
     tracksTaste: true,
@@ -68,6 +70,7 @@ export const INTERACTION_RULES: Record<InteractionId, InteractionRule> = {
   save: {
     id: 'save',
     label: 'Guardar',
+    activeLabel: 'Guardado',
     verb: 'Guardar',
     description: 'Guarda en tu colección para revisarlo después.',
     tracksTaste: true,
@@ -77,6 +80,7 @@ export const INTERACTION_RULES: Record<InteractionId, InteractionRule> = {
   like: {
     id: 'like',
     label: 'Me gusta',
+    activeLabel: 'Te gusta',
     verb: 'Me gusta',
     description: 'Muestra que te gusta esta pieza.',
     tracksTaste: true,

@@ -40,7 +40,7 @@ export class SocialNotificationsService {
     await this.notify(targetUserId, {
       type: 'FOLLOW',
       title: `${follower.displayName} empezó a seguirte`,
-      body: `@${follower.username}`,
+      body: 'Nuevo seguidor · entra a su perfil para conectar',
       data: { profileId: follower.id, username: follower.username, userId: followerId },
     });
   }
@@ -73,15 +73,21 @@ export class SocialNotificationsService {
     });
   }
 
-  async notifyCollaboration(fromUserId: string, toUserId: string) {
+  async notifyCollaboration(fromUserId: string, toUserId: string, collaborationId: string) {
     if (fromUserId === toUserId) return;
     const from = await prisma.profile.findUnique({ where: { userId: fromUserId } });
     if (!from) return;
     await this.notify(toUserId, {
       type: 'COLLABORATION',
-      title: `${from.displayName} quiere colaborar contigo`,
-      body: 'Abre el chat para ver la propuesta',
-      data: { username: from.username, profileId: from.id, userId: fromUserId },
+      title: `${from.displayName} te invitó a colaborar`,
+      body: 'Propuesta de proyecto creativo',
+      data: {
+        username: from.username,
+        profileId: from.id,
+        userId: fromUserId,
+        collaborationId,
+        route: '/collaborations',
+      },
     });
   }
 }

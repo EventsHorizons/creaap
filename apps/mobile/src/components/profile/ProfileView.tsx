@@ -12,10 +12,6 @@ import {
 
   Alert,
 
-  Share,
-
-  Platform,
-
 } from 'react-native';
 
 import Animated from 'react-native-reanimated';
@@ -41,7 +37,7 @@ import { IconButton } from '@/components/ui/IconButton';
 
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 
 import { ProfileHero } from '@/components/profile/ProfileHero';
 
@@ -52,6 +48,9 @@ import { ProfileSocialMetrics } from '@/components/profile/ProfileSocialMetrics'
 import { ProfileActionBar } from '@/components/profile/ProfileActionBar';
 
 import { ProfileTasteSections } from '@/components/profile/ProfileTasteSections';
+
+import { ProfileCreativeDnaPanel } from '@/components/profile/ProfileCreativeDnaPanel';
+import { ProfileCareerOsBlock } from '@/components/profile/ProfileCareerOsBlock';
 
 import { ProfileIntroVideo } from '@/components/profile/ProfileIntroVideo';
 
@@ -75,8 +74,8 @@ import { EditPostSheet } from '@/components/profile/EditPostSheet';
 import { useRequestCollaboration, useStartConversation } from '@/hooks/useChatActions';
 
 import { useFollowProfile } from '@/interactions/useInteractions';
-
-import { fireInteractionHaptic } from '@/interactions/interactionRules';
+import { CollaborateRequestSheet } from '@/components/interactions/CollaborateRequestSheet';
+import { shareContent } from '@/utils/shareContent';
 
 import { useAuthStore } from '@/stores/authStore';
 
@@ -170,6 +169,7 @@ export function ProfileView({
 
   const [reportOpen, setReportOpen] = useState(false);
   const [editPost, setEditPost] = useState<ProfileGalleryItem | null>(null);
+  const [collaborateOpen, setCollaborateOpen] = useState(false);
 
   const blockUser = useBlockUser();
 
@@ -256,17 +256,18 @@ export function ProfileView({
 
 
   const handleCollaborate = useCallback(() => {
-
     if (!profile?.userId) {
-
       Alert.alert('No disponible', 'No se puede colaborar con este perfil.');
-
       return;
-
     }
+    setCollaborateOpen(true);
+  }, [profile?.userId]);
 
-    requestCollaboration.mutate(profile.userId);
-
+  const confirmCollaborate = useCallback(() => {
+    if (!profile?.userId) return;
+    requestCollaboration.mutate(profile.userId, {
+      onSuccess: () => setCollaborateOpen(false),
+    });
   }, [profile?.userId, requestCollaboration]);
 
 
@@ -291,49 +292,27 @@ export function ProfileView({
 
 
   const handleShare = useCallback(async () => {
-
     if (!profile) return;
-
-    await fireInteractionHaptic('share');
-
-    try {
-
-      await Share.share({
-
-        message: `${profile.displayName} · ${profile.disciplines[0] ?? 'creativo'} en Creaap`,
-
-        url: Platform.OS === 'ios' ? `https://creaap.app/profile/${profile.username}` : undefined,
-
-      });
-
-    } catch {
-
-      // dismissed
-
-    }
-
+    await shareContent({
+      title: `${profile.displayName} · ${profile.disciplines[0] ?? 'creativo'} en Creaap`,
+      url: `https://creaap.app/profile/${profile.username}`,
+    });
   }, [profile]);
 
 
 
   const handleSaveItem = useCallback(
-
-    (item: ProfileGalleryItem) => {
-
+    (item: ProfileGalleryItem, currentlySaved: boolean) => {
       if (item.postId) {
-
-        savePost.mutate({ postId: item.postId, save: true });
-
+        savePost.mutate({ postId: item.postId, save: !currentlySaved });
         return;
-
       }
-
-      saveToCollection.mutate({ mediaUrl: item.uri ?? undefined });
-
+      saveToCollection.mutate({
+        mediaUrl: item.uri ?? undefined,
+        save: !currentlySaved,
+      });
     },
-
     [savePost, saveToCollection],
-
   );
 
   const handleEditPost = useCallback((item: ProfileGalleryItem) => {
@@ -538,6 +517,12 @@ export function ProfileView({
 
             isSaved={isSaved}
 
+            loading={{
+              follow: followProfile.isPending,
+              save: saveToCollection.isPending,
+              collaborate: requestCollaboration.isPending,
+            }}
+
             onFollow={handleFollow}
 
             onMessage={handleMessage}
@@ -587,6 +572,10 @@ export function ProfileView({
           />
 
 
+
+          {isOwnProfile ? <ProfileCreativeDnaPanel /> : null}
+
+          {isOwnProfile ? <ProfileCareerOsBlock /> : null}
 
           {profile.introVideoUrl ? (
 
@@ -658,6 +647,16 @@ export function ProfileView({
         onSave={handleSaveEditPost}
         loading={updatePost.isPending}
       />
+
+      {!isOwnProfile && profile ? (
+        <CollaborateRequestSheet
+          visible={collaborateOpen}
+          displayName={profile.displayName}
+          loading={requestCollaboration.isPending}
+          onClose={() => setCollaborateOpen(false)}
+          onConfirm={confirmCollaborate}
+        />
+      ) : null}
 
     </Screen>
 

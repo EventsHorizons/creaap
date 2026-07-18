@@ -22,8 +22,10 @@ export class SupabaseAuthController {
   ) {}
 
   @Get('status')
-  status() {
-    return { enabled: this.supabaseAuth.isEnabled() };
+  async status() {
+    const enabled = this.supabaseAuth.isEnabled();
+    const reachable = enabled ? await this.supabaseAuth.probeAuthReachable() : false;
+    return { enabled, reachable };
   }
 
   /** Login via API — auto-confirms email, returns Supabase session tokens. */

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, Image } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, fonts, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 
 export interface ConfirmSummaryItem {
   label: string;

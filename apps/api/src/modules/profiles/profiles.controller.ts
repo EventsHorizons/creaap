@@ -1,7 +1,8 @@
-import { Controller, Get, Put, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Put, Body, Param, UseGuards, Post, Delete } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ProfilesService } from './profiles.service';
 import { UpdateProfileDto, OnboardingDto } from './dto/profile.dto';
+import { CreatePortfolioItemDto } from './dto/portfolio.dto';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 
 @Controller('profiles')
@@ -24,6 +25,18 @@ export class ProfilesController {
   @UseGuards(AuthGuard('jwt'))
   completeOnboarding(@CurrentUser() user: JwtPayload, @Body() dto: OnboardingDto) {
     return this.profiles.completeOnboarding(user.sub, dto);
+  }
+
+  @Post('me/portfolio')
+  @UseGuards(AuthGuard('jwt'))
+  addPortfolioItem(@CurrentUser() user: JwtPayload, @Body() dto: CreatePortfolioItemDto) {
+    return this.profiles.addPortfolioItem(user.sub, dto);
+  }
+
+  @Delete('me/portfolio/:id')
+  @UseGuards(AuthGuard('jwt'))
+  removePortfolioItem(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.profiles.removePortfolioItem(user.sub, id);
   }
 
   @Get('public/featured')

@@ -9,7 +9,7 @@ import Animated, {
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, icon } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { SEARCH_PLACEHOLDER } from './constants';
 
 interface SearchFieldProps extends Omit<TextInputProps, 'style'> {

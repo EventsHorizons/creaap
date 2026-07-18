@@ -3,7 +3,7 @@ import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, type CursorIconName } from '@/components/ui/Icon';
+import { AppIcon, type CursorIconName } from '@/components/icons';
 import { CONTENT_FORMATS } from './registerConstants';
 
 const FORMAT_ICONS: Record<string, CursorIconName> = {

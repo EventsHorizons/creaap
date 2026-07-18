@@ -4,11 +4,18 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, radius, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { CreativeActionButton } from '@/components/ui/CreativeActionButton';
+import { getInteractionRule } from '@/interactions/interactionRules';
 
 interface ProfileActionBarProps {
   isOwnProfile: boolean;
   isFollowing: boolean;
   isSaved: boolean;
+  loading?: {
+    follow?: boolean;
+    save?: boolean;
+    collaborate?: boolean;
+    share?: boolean;
+  };
   onFollow: () => void;
   onMessage: () => void;
   onCollaborate: () => void;
@@ -21,6 +28,7 @@ export function ProfileActionBar({
   isOwnProfile,
   isFollowing,
   isSaved,
+  loading = {},
   onFollow,
   onMessage,
   onCollaborate,
@@ -30,6 +38,7 @@ export function ProfileActionBar({
 }: ProfileActionBarProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const saveRule = getInteractionRule('save');
 
   if (isOwnProfile) {
     return (
@@ -49,13 +58,36 @@ export function ProfileActionBar({
       <CreativeActionButton
         action="follow"
         active={isFollowing}
+        loading={loading.follow}
+        disabled={loading.follow}
         onPress={onFollow}
         variant="surface"
+        accessibilityLabel={isFollowing ? 'Siguiendo' : 'Seguir creativo'}
       />
       <CreativeActionButton action="message" onPress={onMessage} variant="surface" />
-      <CreativeActionButton action="collaborate" onPress={onCollaborate} variant="surface" />
-      <CreativeActionButton action="save" active={isSaved} onPress={onSave} variant="surface" />
-      <CreativeActionButton action="share" onPress={onShare} variant="surface" />
+      <CreativeActionButton
+        action="collaborate"
+        loading={loading.collaborate}
+        disabled={loading.collaborate}
+        onPress={onCollaborate}
+        variant="surface"
+      />
+      <CreativeActionButton
+        action="save"
+        active={isSaved}
+        loading={loading.save}
+        disabled={loading.save}
+        onPress={onSave}
+        variant="surface"
+        accessibilityLabel={isSaved ? saveRule.activeLabel : saveRule.label}
+      />
+      <CreativeActionButton
+        action="share"
+        loading={loading.share}
+        disabled={loading.share}
+        onPress={onShare}
+        variant="surface"
+      />
     </View>
   );
 }

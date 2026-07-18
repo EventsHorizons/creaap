@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout, typography, fonts, icon, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { IconButton } from '@/components/ui/IconButton';
 import { FEED_SEARCH_PLACEHOLDER } from './constants';
 import { NAV } from '@/content/navigationCopy';

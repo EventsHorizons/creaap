@@ -1,8 +1,13 @@
 # Creaap — Sistema de Iconografía v1.0
 
+> **Actualización Entrega 04:** la fuente de verdad es  
+> [`docs/architecture/SCELU_ICON_LANGUAGE.md`](./architecture/SCELU_ICON_LANGUAGE.md)  
+> y el código `apps/mobile/src/components/icons/` (`<Icon />` + `iconMap.ts`).  
+> Librería: **Iconoir** (no Lucide). Este documento queda histórico de principios.
+
 Guía de iconografía para plataforma creativa premium. Referencia: precisión visual de [cursor.com](https://cursor.com) — fino, ordenado, silencioso.
 
-**Implementación:** Lucide React Native · componente `CursorIcon` · tokens en `src/theme/index.ts`
+**Implementación:** Iconoir · `@/components/icons` · tokens en `src/theme/`
 
 ---
 

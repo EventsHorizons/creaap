@@ -47,6 +47,16 @@ function getClientModule() {
 
 }
 
+async function persistApiSession(accessToken: string, refreshToken: string): Promise<void> {
+  const { getSupabase, unlockSupabaseHostAfterLogin } = getClientModule();
+  unlockSupabaseHostAfterLogin();
+  const { error } = await getSupabase().auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (error) throw new Error(error.message);
+}
+
 
 
 function mapNetworkError(error: unknown): Error {
@@ -77,13 +87,15 @@ function mapNetworkError(error: unknown): Error {
 
 }
 
-
-
 async function parseApiError(res: Response): Promise<string> {
 
   const err = (await res.json().catch(() => ({}))) as { message?: string | string[] };
 
-  return Array.isArray(err.message) ? err.message.join(', ') : err.message ?? res.statusText;
+  const message = Array.isArray(err.message) ? err.message.join(', ') : err.message ?? res.statusText;
+  if (res.status === 503) {
+    return message || 'Supabase no está disponible. Restaura el proyecto e inténtalo de nuevo.';
+  }
+  return message;
 
 }
 
@@ -253,12 +265,7 @@ export async function verifyOtpEmail(email: string, code: string): Promise<OtpVe
       refreshToken: string;
     };
 
-    const { getSupabase } = getClientModule();
-    const { error } = await getSupabase().auth.setSession({
-      access_token: data.accessToken,
-      refresh_token: data.refreshToken,
-    });
-    if (error) throw new Error(error.message);
+    await persistApiSession(data.accessToken, data.refreshToken);
 
     return { user: data.user };
   } catch (e) {
@@ -310,21 +317,7 @@ export async function supabaseSignIn(email: string, password: string) {
 
 
 
-    const { getSupabase } = getClientModule();
-
-    const { error } = await getSupabase().auth.setSession({
-
-      access_token: data.accessToken,
-
-      refresh_token: data.refreshToken,
-
-    });
-
-    if (error) {
-
-      throw new Error(error.message);
-
-    }
+    await persistApiSession(data.accessToken, data.refreshToken);
 
 
 
@@ -377,11 +370,31 @@ export async function resendConfirmationEmail(email: string) {
 
 
 export async function supabaseSignOut() {
+  if (!isSupabaseEnabled()) return;
 
   const { getSupabase } = getClientModule();
+  // Local scope only — remote revoke hangs when Auth is unreachable (521 / timeouts).
+  try {
+    await withTimeout(
+      getSupabase().auth.signOut({ scope: 'local' }),
+      2_500,
+      'supabase signOut',
+    );
+  } catch {
+    // fall through to hard storage wipe
+  }
 
-  await getSupabase().auth.signOut();
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { clearLocalSupabaseAuthStorage } = require('./sessionBootstrap') as typeof import('./sessionBootstrap');
+  await clearLocalSupabaseAuthStorage().catch(() => undefined);
 
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { resetSupabaseClient } = require('@creaap/supabase') as typeof import('@creaap/supabase');
+    resetSupabaseClient();
+  } catch {
+    // ignore
+  }
 }
 
 

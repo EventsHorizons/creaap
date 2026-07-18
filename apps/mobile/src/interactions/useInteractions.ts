@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/services/api';
 import { showSafeError } from '@/utils/safeError';
 import { fireInteractionHaptic } from './interactionRules';
+import { showInteractionFeedback } from '@/stores/interactionFeedbackStore';
 
 export function useFollowProfile() {
   const queryClient = useQueryClient();
@@ -14,10 +15,13 @@ export function useFollowProfile() {
         { method: follow ? 'POST' : 'DELETE' },
       );
     },
-    onSuccess: () => {
+    onSuccess: (_data, { profileId, follow }) => {
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['social'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      if (follow) {
+        showInteractionFeedback('Siguiendo');
+      }
     },
     onError: (e) => showSafeError(e, 'No se pudo actualizar el seguimiento'),
   });

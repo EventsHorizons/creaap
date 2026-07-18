@@ -8,10 +8,15 @@ import { CollabStatus } from '@prisma/client';
 import { prisma } from '../../prisma/prisma.service';
 import { toProfileSummary } from '../../common/utils/profile.mapper';
 import { SocialNotificationsService } from '../social/social-notifications.service';
+import { GrowthService } from '../growth/growth.service';
+import { GROWTH_EVENTS } from '../growth/growth.events';
 
 @Injectable()
 export class CollaborationsService {
-  constructor(private socialNotifications: SocialNotificationsService) {}
+  constructor(
+    private socialNotifications: SocialNotificationsService,
+    private growth: GrowthService,
+  ) {}
 
   async getInbox(userId: string) {
     const [received, sent] = await Promise.all([
@@ -76,6 +81,12 @@ export class CollaborationsService {
           collaborationId: id,
           route: '/collaborations',
         },
+      });
+      void this.growth.track(userId, GROWTH_EVENTS.first_collaboration_accepted, {
+        collaborationId: id,
+      });
+      void this.growth.track(request.fromUserId, GROWTH_EVENTS.first_collaboration_accepted, {
+        collaborationId: id,
       });
     }
 

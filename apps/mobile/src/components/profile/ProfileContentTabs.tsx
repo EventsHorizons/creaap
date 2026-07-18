@@ -13,7 +13,7 @@ import type { ProfilePostItem, ProfilePortfolioItem } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { PROFILE_CONTENT_TABS, type ProfileContentTab } from './constants';
 import { ProfilePostViewer } from './ProfilePostViewer';
 
@@ -62,7 +62,7 @@ interface ProfileContentTabsProps {
   portfolio: ProfilePortfolioItem[];
   savedCount: number;
   isOwnProfile?: boolean;
-  onSaveItem?: (item: ProfileGalleryItem) => void;
+  onSaveItem?: (item: ProfileGalleryItem, currentlySaved: boolean) => void;
   onCollaborate?: () => void;
   onEditPost?: (item: ProfileGalleryItem) => void;
   onDeletePost?: (item: ProfileGalleryItem) => void;
@@ -111,10 +111,16 @@ export function ProfileContentTabs({
 
   const handleSaveItem = useCallback(
     (item: ProfileGalleryItem) => {
-      onSaveItem?.(item);
-      setSavedIds((prev) => new Set(prev).add(item.id));
+      const currentlySaved = savedIds.has(item.id);
+      onSaveItem?.(item, currentlySaved);
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (currentlySaved) next.delete(item.id);
+        else next.add(item.id);
+        return next;
+      });
     },
-    [onSaveItem],
+    [onSaveItem, savedIds],
   );
 
   const openItem = useCallback((item: ProfileGalleryItem) => {

@@ -13,6 +13,7 @@ export type CreateDraft = {
   tags: string[];
   localUri: string | null;
   mediaKind: 'IMAGE' | 'VIDEO' | 'AUDIO' | null;
+  visibility: 'PUBLIC' | 'PRIVATE' | 'UNLISTED';
   savedAt: number | null;
 };
 
@@ -24,6 +25,7 @@ const EMPTY: CreateDraft = {
   tags: [],
   localUri: null,
   mediaKind: null,
+  visibility: 'PUBLIC',
   savedAt: null,
 };
 
@@ -86,6 +88,7 @@ export const useCreateDraftStore = create<CreateDraftState>((set, get) => ({
       tags: state.tags,
       localUri: state.localUri,
       mediaKind: state.mediaKind,
+      visibility: state.visibility,
       savedAt: Date.now(),
     };
     await writeRaw(JSON.stringify(draft));

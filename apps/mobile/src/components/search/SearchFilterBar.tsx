@@ -4,7 +4,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth, radius } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { Chip } from '@/components/ui/Chip';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { SEARCH_DISCIPLINES } from './searchFilters';
 import type { SearchFilterState } from './searchFilters';
 

@@ -9,6 +9,7 @@ import { ContentTypeGrid } from '@/components/create/ContentTypeGrid';
 import { MediaPickerZone } from '@/components/create/MediaPickerZone';
 import { ContentPreview } from '@/components/create/ContentPreview';
 import { UploadProgressBar } from '@/components/create/UploadProgressBar';
+import { VisibilityPicker } from '@/components/create/VisibilityPicker';
 import {
   getContentOption,
   SUGGESTED_TAGS,
@@ -16,6 +17,8 @@ import {
 } from '@/components/create/createContentTypes';
 import { useMediaPicker } from '@/hooks/useMediaPicker';
 import { useCreatePost } from '@/hooks/useFeed';
+import { useAddPortfolioItem } from '@/hooks/usePortfolio';
+import type { ContentVisibility } from '@/hooks/usePortfolio';
 import { uploadMedia } from '@/services/upload';
 import { useCreateDraftStore } from '@/stores/createDraftStore';
 import { useTheme } from '@/theme/ThemeContext';
@@ -30,6 +33,7 @@ export function CreateFlow() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const createPost = useCreatePost();
+  const addPortfolio = useAddPortfolioItem();
   const { pickFromGallery, captureWithCamera, isCameraAvailable } = useMediaPicker();
 
   const draft = useCreateDraftStore();
@@ -40,12 +44,14 @@ export function CreateFlow() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [visibility, setVisibility] = useState<ContentVisibility>('PUBLIC');
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [mediaKind, setMediaKind] = useState<'IMAGE' | 'VIDEO' | 'AUDIO' | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
     void hydrate();
@@ -57,6 +63,7 @@ export function CreateFlow() {
     setTitle(draft.title);
     setBody(draft.body);
     setTags(draft.tags);
+    setVisibility(draft.visibility ?? 'PUBLIC');
     setLocalUri(draft.localUri);
     setMediaKind(draft.mediaKind);
     const option = getContentOption(draft.kind);
@@ -126,11 +133,13 @@ export function CreateFlow() {
 
     try {
       let mediaUrl: string | undefined;
+      let mediaAssetId: string | undefined;
       if (localUri && mediaKind) {
         const uploaded = await uploadMedia(localUri, mediaKind, {
           onProgress: setUploadProgress,
         });
         mediaUrl = uploaded.url;
+        mediaAssetId = uploaded.id;
       }
 
       const postType = option.postType;
@@ -147,12 +156,32 @@ export function CreateFlow() {
         title: title.trim() || undefined,
         body: finalBody,
         mediaUrl,
+        mediaAssetId,
         tags,
+        visibility,
       });
+
+      if (option.id === 'work') {
+        await addPortfolio.mutateAsync({
+          title: title.trim() || undefined,
+          description: finalBody,
+          mediaAssetId,
+          mediaUrl,
+          tags,
+          visibility,
+        });
+      }
 
       await clearDraft();
       setStep('success');
-      setTimeout(() => goBack(), 1400);
+      const successMsg =
+        option.id === 'work'
+          ? 'Tu obra está en el feed y en tu portfolio.'
+          : visibility === 'PRIVATE'
+            ? 'Guardado como borrador privado.'
+            : 'Tu contenido ya está en el feed.';
+      setSuccessMessage(successMsg);
+      setTimeout(() => goBack(), 1600);
     } catch (e) {
       showSafeError(e, 'No se pudo publicar');
       setError(e instanceof Error ? e.message : 'Error al publicar');
@@ -174,7 +203,7 @@ export function CreateFlow() {
           <Text style={styles.successCheck}>✓</Text>
         </Animated.View>
         <Text style={styles.successTitle}>¡Publicado!</Text>
-        <Text style={styles.successSub}>Tu contenido ya está en el feed.</Text>
+        <Text style={styles.successSub}>{successMessage || 'Tu contenido ya está en el feed.'}</Text>
       </Animated.View>
     );
   }
@@ -253,7 +282,7 @@ export function CreateFlow() {
       subtitle="Revisa cómo se verá tu publicación."
       primaryLabel="Publicar"
       primaryDisabled={!canPublish}
-      loading={uploading || createPost.isPending}
+      loading={uploading || createPost.isPending || addPortfolio.isPending}
       onPrimary={() => void handlePublish()}
       onBack={() => setStep(needsMediaStep ? 'media' : 'type')}
       onClose={goBack}
@@ -291,6 +320,14 @@ export function CreateFlow() {
         multiline
         style={{ minHeight: 96, textAlignVertical: 'top' }}
         maxLength={2000}
+      />
+
+      <VisibilityPicker
+        value={visibility}
+        onChange={(v) => {
+          setVisibility(v);
+          persistDraft({ visibility: v });
+        }}
       />
 
       <View style={styles.tagsSection}>

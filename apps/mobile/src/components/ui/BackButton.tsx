@@ -4,7 +4,7 @@ import type { Href } from 'expo-router';
 import { useSafeGoBack } from '@/navigation/safeGoBack';
 import { useTheme } from '@/theme/ThemeContext';
 import { IconButton } from './IconButton';
-import { AppIcon, TabIcons } from './Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 
 interface BackButtonProps {
   onPress?: () => void;

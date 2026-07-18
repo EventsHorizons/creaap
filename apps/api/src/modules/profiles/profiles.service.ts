@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { prisma } from '../../prisma/prisma.service';
 import { UpdateProfileDto, OnboardingDto } from './dto/profile.dto';
+import { CreatePortfolioItemDto } from './dto/portfolio.dto';
 import { toProfileSummary, type ProfileWithReputation } from '../../common/utils/profile.mapper';
 import { TrustService } from '../trust/trust.service';
 
@@ -10,6 +11,7 @@ function mapPortfolioItems(
     title: string | null;
     description: string | null;
     tags: string[];
+    visibility?: string;
     mediaAsset: { url: string; type: string; thumbnailUrl: string | null } | null;
   }>,
 ) {
@@ -18,6 +20,7 @@ function mapPortfolioItems(
     title: item.title,
     description: item.description,
     tags: item.tags,
+    visibility: item.visibility ?? 'PUBLIC',
     mediaUrl: item.mediaAsset?.url ?? null,
     mediaType: item.mediaAsset?.type ?? null,
     thumbnailUrl: item.mediaAsset?.thumbnailUrl ?? null,
@@ -99,7 +102,6 @@ export class ProfilesService {
         include: {
           reputation: true,
           portfolioItems: {
-            where: { visibility: 'PUBLIC' },
             orderBy: { sortOrder: 'asc' },
             include: { mediaAsset: true },
           },
@@ -206,6 +208,67 @@ export class ProfilesService {
       data: { onboardingCompleted: true },
     });
     return this.getMe(userId);
+  }
+
+  async addPortfolioItem(userId: string, dto: CreatePortfolioItemDto) {
+    const profile = await prisma.profile.findUnique({ where: { userId } });
+    if (!profile) throw new NotFoundException('Profile not found');
+
+    let mediaAssetId = dto.mediaAssetId;
+    if (mediaAssetId) {
+      const existing = await prisma.mediaAsset.findFirst({
+        where: { id: mediaAssetId, ownerId: userId },
+      });
+      if (!existing) throw new NotFoundException('Media asset not found');
+    } else if (dto.mediaUrl) {
+      const asset = await prisma.mediaAsset.create({
+        data: {
+          ownerId: userId,
+          type: 'IMAGE',
+          url: dto.mediaUrl,
+          status: 'READY',
+        },
+      });
+      mediaAssetId = asset.id;
+    }
+
+    const sortOrder = await prisma.portfolioItem.count({ where: { profileId: profile.id } });
+    const item = await prisma.portfolioItem.create({
+      data: {
+        profileId: profile.id,
+        mediaAssetId,
+        title: dto.title,
+        description: dto.description,
+        tags: dto.tags ?? [],
+        visibility: dto.visibility ?? 'PUBLIC',
+        sortOrder,
+      },
+      include: { mediaAsset: true },
+    });
+
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      tags: item.tags,
+      mediaUrl: item.mediaAsset?.url ?? null,
+      mediaType: item.mediaAsset?.type ?? null,
+      thumbnailUrl: item.mediaAsset?.thumbnailUrl ?? null,
+      visibility: item.visibility,
+    };
+  }
+
+  async removePortfolioItem(userId: string, itemId: string) {
+    const profile = await prisma.profile.findUnique({ where: { userId } });
+    if (!profile) throw new NotFoundException('Profile not found');
+
+    const item = await prisma.portfolioItem.findFirst({
+      where: { id: itemId, profileId: profile.id },
+    });
+    if (!item) throw new NotFoundException('Portfolio item not found');
+
+    await prisma.portfolioItem.delete({ where: { id: item.id } });
+    return { ok: true };
   }
 
   async getFeaturedPublic(limit = 8) {

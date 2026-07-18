@@ -1,5 +1,5 @@
 import type { PostType } from '@creaap/types';
-import type { AppIconName } from '@/components/ui/Icon';
+import type { AppIconName } from '@/components/icons';
 
 export type CreateContentKind =
   | 'photo'

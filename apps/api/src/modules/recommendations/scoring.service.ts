@@ -10,6 +10,11 @@ import {
   type UserTasteProfile,
 } from './recommendation.types';
 
+/**
+ * Scoring de afinidad (taste + tags + señales).
+ * El campo `affinityScore` NO es Artist Signature Index (ASI).
+ * ASI vive como contrato en `@creaap/types` y permanece detrás de `discoverAsiBadge=false`.
+ */
 @Injectable()
 export class ScoringService {
   rankProfiles(

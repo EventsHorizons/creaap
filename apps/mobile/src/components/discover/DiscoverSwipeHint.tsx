@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography, radius, fonts, hairlineWidth } from '@/theme';
+import { layout, typography, fonts, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { Icon } from '@/components/icons';
 
 interface DiscoverSwipeHintProps {
   onDismiss: () => void;
@@ -18,16 +18,20 @@ export function DiscoverSwipeHint({ onDismiss }: DiscoverSwipeHintProps) {
       <View style={styles.card}>
         <Text style={styles.title}>Cómo funciona Inicio</Text>
         <View style={styles.row}>
-          <AppIcon name="arrow-left" size={16} color={colors.text.secondary} />
-          <Text style={styles.line}>Izquierda — te inspira su estilo</Text>
+          <Icon action="pass" size={16} color={colors.text.secondary} />
+          <Text style={styles.line}>Izquierda — pasar</Text>
         </View>
         <View style={styles.row}>
-          <AppIcon name="arrow-right" size={16} color={colors.text.secondary} />
-          <Text style={styles.line}>Derecha — conectar (match rápido)</Text>
+          <Icon name="arrow-right" size={16} color={colors.text.secondary} />
+          <Text style={styles.line}>Derecha — me interesa (match si es mutuo)</Text>
         </View>
         <View style={styles.row}>
-          <AppIcon name="bookmark" size={14} color={colors.text.secondary} />
-          <Text style={styles.line}>Iconos — seguir, guardar, colaborar o compartir</Text>
+          <Icon action="like" size={14} color={colors.text.secondary} />
+          <Text style={styles.line}>Corazón — me gusta su publicación</Text>
+        </View>
+        <View style={styles.row}>
+          <Icon action="profile" size={14} color={colors.text.secondary} />
+          <Text style={styles.line}>Toca el perfil para seguir o colaborar</Text>
         </View>
         <Text style={styles.dismiss}>Entendido</Text>
       </View>
@@ -39,34 +43,29 @@ function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     wrap: {
       position: 'absolute',
-      left: spacing.lg,
-      right: spacing.lg,
-      bottom: spacing['2xl'],
+      left: layout.space.lg,
+      right: layout.space.lg,
+      bottom: layout.space['2xl'],
       zIndex: 20,
     },
     card: {
-      padding: spacing.lg,
-      borderRadius: radius.xl,
+      padding: layout.space.lg,
+      borderRadius: layout.radius.md,
       backgroundColor: colors.bg.elevated,
       borderWidth: hairlineWidth,
       borderColor: colors.border.subtle,
-      gap: spacing.sm,
-      shadowColor: '#000',
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 4 },
-      elevation: 4,
+      gap: layout.space.sm,
     },
     title: {
       ...typography.bodyMedium,
-      fontFamily: fonts.semiBold,
+      fontFamily: fonts.sansSemiBold,
       color: colors.text.primary,
-      marginBottom: spacing.xs,
+      marginBottom: layout.space.xs,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: layout.space.sm,
     },
     line: {
       ...typography.body,
@@ -75,11 +74,10 @@ function createStyles(colors: ColorPalette) {
       flex: 1,
     },
     dismiss: {
-      ...typography.caption,
-      fontFamily: fonts.medium,
-      color: colors.text.primary,
+      ...typography.label,
+      color: colors.text.muted,
+      marginTop: layout.space.sm,
       textAlign: 'center',
-      marginTop: spacing.sm,
     },
   });
 }

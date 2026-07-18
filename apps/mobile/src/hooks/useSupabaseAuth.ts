@@ -1,37 +1,48 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/authStore';
+import { clearTokens } from '@/services/api';
 import { isSupabaseAuthActive } from '@/lib/supabase/authMode';
 import { onSupabaseAuthStateChange } from '@/lib/supabase/auth';
+import { ensureSupabaseBootstrapped } from '@/lib/supabase/sessionBootstrap';
+import { refreshSupabaseHostStatus } from '@/lib/supabase/client';
 
 /** Keeps Zustand auth in sync with Supabase session changes. */
 export function useSupabaseAuthListener() {
   const hydrate = useAuthStore((s) => s.hydrate);
-  const logout = useAuthStore((s) => s.logout);
 
   useEffect(() => {
     let unsub: (() => void) | undefined;
     let cancelled = false;
 
-    void isSupabaseAuthActive().then((active) => {
+    void (async () => {
+      const { reachable } = await ensureSupabaseBootstrapped();
+      if (cancelled || !reachable) return;
+      await refreshSupabaseHostStatus();
+      if (cancelled) return;
+
+      const active = await isSupabaseAuthActive();
       if (cancelled || !active) return;
 
       unsub = onSupabaseAuthStateChange((event, hasSession) => {
-        // INITIAL_SESSION fires on mount — hydrate() in _layout already handles startup.
         if (event === 'INITIAL_SESSION') return;
 
         if (event === 'SIGNED_OUT') {
-          logout().catch(() => undefined);
+          // Do not call full logout() — that re-enters signOut and can hang.
+          if (useAuthStore.getState().user) {
+            void clearTokens();
+            useAuthStore.setState({ user: null, onboardingCompleted: false });
+          }
           return;
         }
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && hasSession) {
           hydrate().catch(() => undefined);
         }
       });
-    });
+    })();
 
     return () => {
       cancelled = true;
       unsub?.();
     };
-  }, [hydrate, logout]);
+  }, [hydrate]);
 }

@@ -1,47 +1,55 @@
-import React from 'react';
-import type { LucideIcon } from 'lucide-react-native';
+import React, { useMemo } from 'react';
+import { Platform } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 import {
-  ArrowLeft,
   Archive,
+  ArrowRight,
   Bell,
   Bookmark,
-  BookmarkCheck,
-  Briefcase,
-  ChevronDown,
-  ChevronRight,
-  CircleCheck,
+  BookmarkCircleSolid,
+  BookmarkSolid,
+  ChatBubble,
+  CheckCircleSolid,
+  Community,
   Compass,
   Eye,
-  BarChart2,
-  FileText,
-  Flame,
-  Handshake,
+  FireFlame,
+  Group,
   Heart,
-  Image as ImageIcon,
-  Layers,
+  HeartSolid,
   Lock,
   MapPin,
-  MessageCircle,
-  MoreVertical,
+  MediaImage,
+  MediaImageList,
+  MediaVideo,
+  MoreVert,
+  NavArrowDown,
+  NavArrowLeft,
+  NavArrowRight,
+  Page,
   Palette,
   Play,
   Plus,
-  Send,
   Search,
+  Send,
   Settings,
-  Share2,
+  ShareAndroid,
+  ShareIos,
   Shield,
-  Sparkles,
-  User,
+  Sparks,
+  StatsReport,
+  Suitcase,
+  UserCircle,
   UserPlus,
-  Users,
-  Video,
-  X,
-} from 'lucide-react-native';
+  Xmark,
+} from 'iconoir-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { icon as iconTokens } from '@/theme';
 
-export const ICON_STROKE = 1.5 as const;
+export { ICON_STROKE } from './icon-system';
+import { ICON_STROKE } from './icon-system';
+
+type IconComponent = React.ComponentType<SvgProps>;
 
 export type CursorIconName =
   | 'compass'
@@ -53,6 +61,7 @@ export type CursorIconName =
   | 'plus'
   | 'settings'
   | 'arrow-left'
+  | 'arrow-right'
   | 'x'
   | 'bookmark'
   | 'bookmark-filled'
@@ -82,44 +91,53 @@ export type CursorIconName =
   | 'eye'
   | 'palette';
 
-const ICON_MAP: Record<CursorIconName, LucideIcon> = {
+const ShareIcon: IconComponent = Platform.OS === 'ios' ? ShareIos : ShareAndroid;
+
+const ICON_MAP: Record<CursorIconName, IconComponent> = {
   compass: Compass,
-  layers: Layers,
-  'message-circle': MessageCircle,
-  'more-vertical': MoreVertical,
+  layers: MediaImageList,
+  'message-circle': ChatBubble,
+  'more-vertical': MoreVert,
   archive: Archive,
   bell: Bell,
   plus: Plus,
   settings: Settings,
-  'arrow-left': ArrowLeft,
-  x: X,
+  'arrow-left': NavArrowLeft,
+  'arrow-right': ArrowRight,
+  x: Xmark,
   bookmark: Bookmark,
-  'bookmark-filled': Bookmark,
-  'bookmark-check': BookmarkCheck,
+  'bookmark-filled': BookmarkSolid,
+  'bookmark-check': BookmarkCircleSolid,
   heart: Heart,
-  handshake: Handshake,
+  handshake: Community,
   'user-plus': UserPlus,
-  sparkles: Sparkles,
-  users: Users,
-  image: ImageIcon,
-  'chevron-down': ChevronDown,
-  'chevron-right': ChevronRight,
-  'circle-check': CircleCheck,
+  sparkles: Sparks,
+  users: Group,
+  image: MediaImage,
+  'chevron-down': NavArrowDown,
+  'chevron-right': NavArrowRight,
+  'circle-check': CheckCircleSolid,
   'map-pin': MapPin,
   play: Play,
   send: Send,
   search: Search,
-  share: Share2,
-  video: Video,
-  'file-text': FileText,
-  flame: Flame,
-  'bar-chart-2': BarChart2,
-  briefcase: Briefcase,
-  user: User,
+  share: ShareIcon,
+  video: MediaVideo,
+  'file-text': Page,
+  flame: FireFlame,
+  'bar-chart-2': StatsReport,
+  briefcase: Suitcase,
+  user: UserCircle,
   shield: Shield,
   lock: Lock,
   eye: Eye,
   palette: Palette,
+};
+
+const FILLED_OVERRIDES: Partial<Record<CursorIconName, IconComponent>> = {
+  heart: HeartSolid,
+  bookmark: BookmarkSolid,
+  'bookmark-filled': BookmarkSolid,
 };
 
 export const TabIcons = {
@@ -151,6 +169,13 @@ interface CursorIconProps {
   filled?: boolean;
 }
 
+function resolveIconComponent(name: CursorIconName, filled?: boolean): IconComponent {
+  if (filled && FILLED_OVERRIDES[name]) {
+    return FILLED_OVERRIDES[name]!;
+  }
+  return ICON_MAP[name] ?? MediaImageList;
+}
+
 export function CursorIcon({
   name,
   size = iconTokens.sm,
@@ -160,7 +185,7 @@ export function CursorIcon({
   filled,
 }: CursorIconProps) {
   const { theme } = useTheme();
-  const IconComponent = ICON_MAP[name] ?? Layers;
+  const IconComponent = useMemo(() => resolveIconComponent(name, filled), [name, filled]);
 
   const resolvedColor =
     color ??
@@ -176,10 +201,10 @@ export function CursorIcon({
 
   return (
     <IconComponent
-      size={size}
+      width={size}
+      height={size}
       color={resolvedColor}
       strokeWidth={strokeWidth}
-      fill={filled || name === 'bookmark-filled' ? resolvedColor : 'none'}
     />
   );
 }

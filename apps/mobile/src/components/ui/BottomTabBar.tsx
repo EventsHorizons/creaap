@@ -25,7 +25,7 @@ import {
   getTabBarColors,
   type TabRouteName,
 } from '@/theme/tab-bar';
-import { TabIcons, type CursorIconName } from '@/components/ui/CursorIcon';
+import { TabIcons, type CursorIconName } from '@/components/icons';
 import { TabBarItem } from '@/components/navigation/TabBarItem';
 import { TabBarCreateButton } from '@/components/navigation/TabBarCreateButton';
 import { useExperience } from '@/hooks/useExperience';

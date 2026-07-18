@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Image } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, hairlineWidth, layout } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { ProfileReputationChip } from './ProfileReputationChip';
 import type { ReputationTier } from '@creaap/types';

@@ -6,7 +6,7 @@ import { spacing, hairlineWidth } from '@/theme';
 import { pointerEventsNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 
 interface ProfileHeroProps {
   coverUri?: string | null;

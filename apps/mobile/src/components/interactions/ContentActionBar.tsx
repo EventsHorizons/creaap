@@ -1,18 +1,18 @@
 import React, { useMemo, useCallback } from 'react';
-import { View, StyleSheet, Share, Platform } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { CreativeActionButton, type CreativeAction } from '@/components/ui/CreativeActionButton';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { fireInteractionHaptic, getInteractionRule, type InteractionId } from '@/interactions/interactionRules';
+import { shareContent } from '@/utils/shareContent';
 
 export type ContentActionId = 'like' | 'comment' | 'share' | 'save' | 'collaborate' | 'follow' | 'message';
 
 export interface ContentActionBarProps {
-  /** Which actions to show, in order */
   actions: ContentActionId[];
-  /** Active toggle states */
   states?: Partial<Record<ContentActionId, boolean>>;
+  loading?: Partial<Record<ContentActionId, boolean>>;
   variant?: 'surface' | 'overlay';
   onLike?: () => void;
   onComment?: () => void;
@@ -48,6 +48,7 @@ const INTERACTION_ID: Record<ContentActionId, InteractionId> = {
 export function ContentActionBar({
   actions,
   states = {},
+  loading = {},
   variant = 'surface',
   onLike,
   onComment,
@@ -63,14 +64,8 @@ export function ContentActionBar({
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handleShare = useCallback(async () => {
-    await fireInteractionHaptic('share');
-    try {
-      await Share.share({
-        message: shareMessage,
-        url: shareUrl && Platform.OS === 'ios' ? shareUrl : undefined,
-      });
-    } catch {
-      // dismissed
+    if (shareUrl) {
+      await shareContent({ title: shareMessage, url: shareUrl });
     }
     onShare?.();
   }, [shareMessage, shareUrl, onShare]);
@@ -80,13 +75,28 @@ export function ContentActionBar({
     onComment?.();
   }, [onComment]);
 
+  const handleSave = useCallback(async () => {
+    await fireInteractionHaptic('save');
+    onSave?.();
+  }, [onSave]);
+
+  const handleFollow = useCallback(async () => {
+    await fireInteractionHaptic('follow');
+    onFollow?.();
+  }, [onFollow]);
+
+  const handleCollaborate = useCallback(async () => {
+    await fireInteractionHaptic('collaborate');
+    onCollaborate?.();
+  }, [onCollaborate]);
+
   const handlers: Record<ContentActionId, (() => void) | undefined> = {
     like: onLike,
     comment: handleComment,
     share: handleShare,
-    save: onSave,
-    collaborate: onCollaborate,
-    follow: onFollow,
+    save: onSave ? handleSave : undefined,
+    collaborate: onCollaborate ? handleCollaborate : undefined,
+    follow: onFollow ? handleFollow : undefined,
     message: onMessage,
   };
 
@@ -96,6 +106,7 @@ export function ContentActionBar({
         const handler = handlers[actionId];
         if (!handler) return null;
         const rule = getInteractionRule(INTERACTION_ID[actionId]);
+        const isActive = Boolean(states[actionId]);
         const accent =
           rule.activeFeedback === 'wave'
             ? 'wave'
@@ -107,10 +118,12 @@ export function ContentActionBar({
           <CreativeActionButton
             key={actionId}
             action={ACTION_MAP[actionId]}
-            active={states[actionId]}
+            active={isActive}
+            loading={Boolean(loading[actionId])}
+            disabled={Boolean(loading[actionId])}
             onPress={handler}
             variant={variant}
-            accessibilityLabel={rule.label}
+            accessibilityLabel={isActive && rule.activeLabel ? rule.activeLabel : rule.label}
             accent={actionId === 'collaborate' || actionId === 'follow' ? 'wave' : accent}
           />
         );
@@ -127,9 +140,6 @@ function createStyles(colors: ColorPalette) {
       justifyContent: 'space-between',
       gap: spacing.sm,
       paddingVertical: spacing.xs,
-      ...(colors.bg?.primary
-        ? {}
-        : {}),
     },
     bordered: {
       borderTopWidth: hairlineWidth,

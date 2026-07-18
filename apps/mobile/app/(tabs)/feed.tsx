@@ -1,14 +1,16 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, ActivityIndicator, Platform } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Screen } from '@/components/ui/ScreenHeader';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { TabIcons } from '@/components/ui/Icon';
+import { AsyncScreenBody } from '@/components/ui/AsyncScreenBody';
+import { TabIcons } from '@/components/icons';
 import { FeedTopBar } from '@/components/feed/FeedTopBar';
 import { FeedFilterRail } from '@/components/feed/FeedFilterRail';
 import type { FeedDisciplineFilter } from '@/components/feed/constants';
 import { NAV } from '@/content/navigationCopy';
+import { ASYNC_COPY, FEED_STATES } from '@/content/screenStates';
 import { useFeed, useLikePost, useSavePost } from '@/hooks/useFeed';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTabUnreadNotifications } from '@/components/tabs/TabDataProvider';
@@ -16,10 +18,17 @@ import { useRetentionHome } from '@/hooks/useRetention';
 import { useTabFocused } from '@/hooks/useTabFocused';
 import { RetentionHomePanel } from '@/components/retention/RetentionHomePanel';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing, layout } from '@/theme';
+import { layout } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { FeedCard } from '@/components/feed/FeedCard';
 import { PostCommentsSheet } from '@/components/social/PostCommentsSheet';
+import { SponsoredFeedCard } from '@/components/ads/SponsoredFeedCard';
+import {
+  SPONSORED_LABEL,
+  type SponsoredFeedSlot,
+} from '@/components/ads/sponsored.constants';
+import { isSceluFeatureEnabled } from '@/config/features';
+import { apiFetch } from '@/services/api';
 import type { FeedPost } from '@creaap/types';
 
 const FEED_LIST_PROPS = {
@@ -29,6 +38,33 @@ const FEED_LIST_PROPS = {
   updateCellsBatchingPeriod: 50,
   removeClippedSubviews: Platform.OS !== 'web',
 } as const;
+
+const SPONSORED_RATIO = 20;
+
+type FeedRow =
+  | { kind: 'post'; post: FeedPost }
+  | { kind: 'sponsored'; slot: SponsoredFeedSlot };
+
+function interleaveSponsored(
+  posts: FeedPost[],
+  catalog: SponsoredFeedSlot[],
+  enabled: boolean,
+): FeedRow[] {
+  if (!enabled || catalog.length === 0) {
+    return posts.map((post) => ({ kind: 'post' as const, post }));
+  }
+  const rows: FeedRow[] = [];
+  let organic = 0;
+  for (const post of posts) {
+    rows.push({ kind: 'post', post });
+    organic += 1;
+    if (organic % SPONSORED_RATIO === 0) {
+      const slot = catalog[Math.floor(organic / SPONSORED_RATIO) % catalog.length];
+      rows.push({ kind: 'sponsored', slot });
+    }
+  }
+  return rows;
+}
 
 export default function FeedScreen() {
   const router = useRouter();
@@ -40,6 +76,8 @@ export default function FeedScreen() {
   const [commentsPost, setCommentsPost] = useState<{ id: string; title?: string | null } | null>(
     null,
   );
+  const [sponsoredCatalog, setSponsoredCatalog] = useState<SponsoredFeedSlot[]>([]);
+  const adsFlag = isSceluFeatureEnabled('feedNativeSponsored');
 
   const isFocused = useTabFocused();
   const debouncedQuery = useDebouncedValue(query, 280);
@@ -60,6 +98,35 @@ export default function FeedScreen() {
   } = useFeed({ q: debouncedQuery, discipline }, isFocused);
 
   const posts = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data?.pages]);
+
+  useEffect(() => {
+    if (!adsFlag || !isFocused) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch<{
+          enabled: boolean;
+          catalog?: SponsoredFeedSlot[];
+          label?: string;
+        }>('/ads/feed-slots?after=0');
+        if (!cancelled && res.enabled && res.catalog?.length) {
+          setSponsoredCatalog(
+            res.catalog.map((s) => ({ ...s, label: (s.label || SPONSORED_LABEL) as typeof SPONSORED_LABEL })),
+          );
+        }
+      } catch {
+        // flag may be on client but API off — keep empty
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [adsFlag, isFocused]);
+
+  const rows = useMemo(
+    () => interleaveSponsored(posts, sponsoredCatalog, adsFlag),
+    [posts, sponsoredCatalog, adsFlag],
+  );
 
   const likePost = useLikePost();
   const savePost = useSavePost();
@@ -119,27 +186,37 @@ export default function FeedScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: FeedPost }) => (
-      <FeedCard
-        item={item}
-        onAuthor={openAuthor}
-        onComment={openComment}
-        onOpenPost={openPost}
-        onLike={handleLike}
-        onSave={handleSave}
-      />
-    ),
-    [openAuthor, openComment, openPost, handleLike, handleSave],
+    ({ item }: { item: FeedRow }) => {
+      if (item.kind === 'sponsored') {
+        return <SponsoredFeedCard slot={item.slot} onPress={() => router.push('/opportunities' as Href)} />;
+      }
+      return (
+        <FeedCard
+          item={item.post}
+          onAuthor={openAuthor}
+          onComment={openComment}
+          onOpenPost={openPost}
+          onLike={handleLike}
+          onSave={handleSave}
+        />
+      );
+    },
+    [openAuthor, openComment, openPost, handleLike, handleSave, router],
   );
 
-  const keyExtractor = useCallback((item: FeedPost) => item.id, []);
+  const keyExtractor = useCallback(
+    (item: FeedRow) => (item.kind === 'sponsored' ? `ad-${item.slot.id}` : item.post.id),
+    [],
+  );
 
   const handleEndReached = useCallback(() => {
     if (hasNextPage) void fetchNextPage();
   }, [hasNextPage, fetchNextPage]);
 
-  return (
-    <Screen edges={['top']} style={styles.screen}>
+  const asyncStatus = isLoading ? 'loading' : isError ? 'error' : posts.length === 0 ? 'empty' : 'ready';
+
+  const chrome = (
+    <>
       <FeedTopBar
         query={query}
         onChangeQuery={setQuery}
@@ -148,39 +225,45 @@ export default function FeedScreen() {
         unreadCount={unreadNotifications}
       />
       <FeedFilterRail selected={discipline} onSelect={setDiscipline} />
+    </>
+  );
 
-      {isLoading ? (
-        <LoadingSkeleton variant="list" />
-      ) : isError ? (
-        <EmptyState
-          iconName={TabIcons.feed}
-          title="Error al cargar"
-          description="No pudimos cargar el feed. Revisa tu conexión."
-          actionLabel="Reintentar"
-          onAction={() => refetch()}
-        />
-      ) : posts.length === 0 ? (
-        <EmptyState
-          iconName={TabIcons.feed}
-          title={isFiltering ? 'Sin resultados' : 'Tu feed está vacío'}
-          description={
-            isFiltering
-              ? 'Prueba otro término o cambia el filtro.'
-              : 'Publica tu obra o explora creativos afines en Inicio.'
-          }
-          actionLabel={isFiltering ? 'Limpiar filtros' : NAV.publishWork}
-          onAction={() => {
-            if (isFiltering) {
-              setQuery('');
-              setDiscipline('Todos');
-            } else {
-              router.push('/create');
+  return (
+    <Screen edges={['top']} style={styles.screen}>
+      {chrome}
+      <AsyncScreenBody
+        status={asyncStatus}
+        loading={<LoadingSkeleton variant="list" />}
+        error={
+          <EmptyState
+            iconName={TabIcons.feed}
+            title={ASYNC_COPY.errorTitle}
+            description={FEED_STATES.errorDescription}
+            actionLabel={ASYNC_COPY.retryLabel}
+            onAction={() => refetch()}
+          />
+        }
+        empty={
+          <EmptyState
+            iconName={TabIcons.feed}
+            title={isFiltering ? FEED_STATES.emptyFilteredTitle : FEED_STATES.emptyTitle}
+            description={
+              isFiltering ? FEED_STATES.emptyFilteredDescription : FEED_STATES.emptyDescription
             }
-          }}
-        />
-      ) : (
+            actionLabel={isFiltering ? FEED_STATES.clearFiltersLabel : NAV.publishWork}
+            onAction={() => {
+              if (isFiltering) {
+                setQuery('');
+                setDiscipline('Todos');
+              } else {
+                router.push('/create');
+              }
+            }}
+          />
+        }
+      >
         <FlatList
-          data={posts}
+          data={rows}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           contentContainerStyle={styles.list}
@@ -193,7 +276,7 @@ export default function FeedScreen() {
           keyboardShouldPersistTaps="handled"
           {...FEED_LIST_PROPS}
         />
-      )}
+      </AsyncScreenBody>
 
       <PostCommentsSheet
         visible={commentsPost !== null}
@@ -210,8 +293,12 @@ function createStyles(colors: ColorPalette) {
     screen: { flex: 1 },
     fetchingBar: {
       alignItems: 'center',
-      paddingVertical: spacing.xs,
+      paddingVertical: layout.space.xs,
     },
-    list: { paddingHorizontal: layout.space.lg, gap: layout.space.lg, paddingBottom: spacing['2xl'] },
+    list: {
+      paddingHorizontal: layout.space.lg,
+      gap: layout.space.lg,
+      paddingBottom: layout.space['2xl'],
+    },
   });
 }

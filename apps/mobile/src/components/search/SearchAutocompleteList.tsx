@@ -5,7 +5,7 @@ import type { SearchAutocompleteResult } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 
 interface SearchAutocompleteListProps {
   data?: SearchAutocompleteResult;

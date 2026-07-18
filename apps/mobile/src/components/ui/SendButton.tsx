@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { AppIcon } from './Icon';
+import { AppIcon } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { layout, hairlineWidth } from '@/theme';
 import type { SemanticTheme } from '@/theme/palettes';

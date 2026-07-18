@@ -21,6 +21,8 @@ import { SkillTags } from '@/components/ui/SkillTags';
 import { INTERACTION_RULES } from '@/interactions/interactionRules';
 import { SWIPE_CARD_WIDTH } from './artistSwipeCardShared';
 import { DiscoverCardActionRail } from './DiscoverCardActionRail';
+import type { DiscoverCardActionRailProps } from './DiscoverCardActionRail';
+import { MatchReasonHint } from './MatchReasonHint';
 
 const WEB_IDENTITY_ATTRS = { 'data-creaap-card-identity': 'true' } as Record<string, string>;
 
@@ -28,12 +30,12 @@ export interface ArtistSwipeCardBodyProps {
   card: DiscoverCard;
   onTap: () => void;
   onLongPress: () => void;
-  onFollow: () => void;
+  onLike: () => void;
   onSave: () => void;
-  onCollaborate: () => void;
   onShare: () => void;
   isSaved?: boolean;
-  isFollowing?: boolean;
+  isLiked?: boolean;
+  actionLoading?: DiscoverCardActionRailProps['loading'];
   media: React.ReactNode;
   shellStyle?: StyleProp<ViewStyle>;
   likeEdgeStyle?: StyleProp<ViewStyle>;
@@ -46,12 +48,12 @@ export function ArtistSwipeCardBody({
   card,
   onTap,
   onLongPress,
-  onFollow,
+  onLike,
   onSave,
-  onCollaborate,
   onShare,
   isSaved = false,
-  isFollowing = false,
+  isLiked = false,
+  actionLoading,
   media,
   shellStyle,
   likeEdgeStyle,
@@ -152,15 +154,17 @@ export function ArtistSwipeCardBody({
             </Text>
           ) : null}
 
+          <MatchReasonHint reasons={card.matchReasons} inverted />
+
           {tagList.length > 0 ? <SkillTags tags={tagList} maxVisible={3} inverted /> : null}
         </Pressable>
 
         <DiscoverCardActionRail
-          isFollowing={isFollowing}
+          isLiked={isLiked}
           isSaved={isSaved}
-          onFollow={onFollow}
+          loading={actionLoading}
+          onLike={onLike}
           onSave={onSave}
-          onCollaborate={onCollaborate}
           onShare={onShare}
         />
       </View>

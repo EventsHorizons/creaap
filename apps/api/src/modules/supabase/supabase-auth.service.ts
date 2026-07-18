@@ -47,6 +47,35 @@ export class SupabaseAuthService implements OnModuleInit {
     return Boolean(this.jwtSecret || this.admin);
   }
 
+  /** Server-side probe — avoids browser CORS against Auth health. */
+  async probeAuthReachable(timeoutMs = 5000): Promise<boolean> {
+    if (!this.supabaseUrl) return false;
+    const key =
+      this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY')?.trim() ||
+      this.config.get<string>('SUPABASE_PUBLISHABLE_KEY')?.trim() ||
+      this.config.get<string>('SUPABASE_ANON_KEY')?.trim() ||
+      'probe';
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${this.supabaseUrl.replace(/\/$/, '')}/auth/v1/health`, {
+        method: 'GET',
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        signal: controller.signal,
+      });
+      // Any HTTP answer means DNS/TLS + Auth edge is up (401 without valid key is normal).
+      return res.status > 0 && res.status < 600;
+    } catch (e) {
+      this.logger.warn(
+        `Supabase Auth probe failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   getAdminClient(): SupabaseClient | null {
     return this.admin;
   }

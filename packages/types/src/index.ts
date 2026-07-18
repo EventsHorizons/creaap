@@ -117,6 +117,8 @@ export interface DiscoverCard {
   matchReasons?: MatchReason[];
   isFollowing?: boolean;
   isSaved?: boolean;
+  featuredPostId?: string | null;
+  isPostLiked?: boolean;
 }
 
 export type SwipeDirection = 'RIGHT_PROFILE_LIKE' | 'LEFT_CONTENT_INTEREST';
@@ -368,6 +370,28 @@ export interface RetentionWeeklyPulse {
   collaborations: number;
 }
 
+/** Professional profile/completeness signals (Entrega 10) — not gamified XP. */
+export interface GrowthProgressSignal {
+  id: string;
+  label: string;
+  detail: string;
+  complete: boolean;
+  route?: string;
+}
+
+export interface GrowthProgress {
+  score: number;
+  signals: GrowthProgressSignal[];
+  headline: string;
+}
+
+export interface GrowthDigest {
+  periodKey: string;
+  title: string;
+  lines: string[];
+  cta?: { label: string; route: string };
+}
+
 export interface RetentionHome {
   checkIn: RetentionCheckInResult;
   summary: RetentionSummary;
@@ -379,6 +403,9 @@ export interface RetentionHome {
   savedHighlights: FeedPost[];
   suggestedActions: RetentionSuggestedAction[];
   weeklyPulse: RetentionWeeklyPulse;
+  /** Entrega 10 — progreso profesional + digest semanal */
+  progress?: GrowthProgress;
+  digest?: GrowthDigest;
 }
 
 // Trust & moderation
@@ -578,3 +605,25 @@ export interface AdminPaginated<T> {
   page: number;
   totalPages?: number;
 }
+
+// Scelu 2.0
+export type {
+  SceluPlusId,
+  SceluFeatureFlags,
+  CreativeCareerGoal,
+  CreativeCommercialIntent,
+  CollaborationAvailability,
+  CreativeActivityPace,
+  CareerAmbition,
+  CreativeIntentProfile,
+  CreativeIntentUpdate,
+  CreativeIntentSignal,
+  CreativeDNA,
+  CreativeDnaSeeds,
+  CreativeDnaDocument,
+  SceluPlusDefinition,
+  AsiVariableId,
+  AsiVariableWeight,
+  ArtistSignatureIndex,
+} from './scelu';
+export { ASI_VARIABLE_WEIGHTS_V1 } from './scelu';

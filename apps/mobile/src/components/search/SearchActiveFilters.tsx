@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { filterChipLabels, type SearchFilterState } from './searchFilters';
 
 interface SearchActiveFiltersProps {

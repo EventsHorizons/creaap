@@ -59,6 +59,7 @@ export class TasteProfileService {
           interests: true,
           goals: true,
           preferredFormats: true,
+          creativeIntent: true,
         },
       }),
       prisma.recommendationEvent.findMany({
@@ -93,6 +94,41 @@ export class TasteProfileService {
       viewerProfile.interests.forEach((i) => add(i, SIGNAL_WEIGHTS.STATIC_INTEREST, 'interest'));
       viewerProfile.goals.forEach((g) => add(g, SIGNAL_WEIGHTS.STATIC_GOAL, 'goal'));
       viewerProfile.preferredFormats.forEach((f) => add(f, SIGNAL_WEIGHTS.STATIC_FORMAT, 'format'));
+
+      const intent = viewerProfile.creativeIntent as {
+        primaryDiscipline?: string;
+        secondaryDisciplines?: string[];
+        creativeStyles?: string[];
+        primaryGoal?: string;
+        territory?: string;
+        producesFormats?: string[];
+        collaborationTypes?: string[];
+        negativeSignals?: string[];
+        seeds?: { feed?: string[]; discover?: string[] };
+      } | null;
+
+      if (intent) {
+        if (intent.primaryDiscipline) {
+          add(intent.primaryDiscipline, SIGNAL_WEIGHTS.STATIC_DISCIPLINE * 1.2, 'discipline');
+        }
+        (intent.secondaryDisciplines ?? []).forEach((d) =>
+          add(d, SIGNAL_WEIGHTS.STATIC_DISCIPLINE * 0.7, 'discipline'),
+        );
+        (intent.creativeStyles ?? []).forEach((s) =>
+          add(s, SIGNAL_WEIGHTS.STATIC_INTEREST * 1.1, 'interest'),
+        );
+        if (intent.primaryGoal) add(intent.primaryGoal, SIGNAL_WEIGHTS.STATIC_GOAL * 1.15, 'goal');
+        if (intent.territory) add(intent.territory, SIGNAL_WEIGHTS.STATIC_INTEREST * 0.6, 'interest');
+        (intent.producesFormats ?? []).forEach((f) =>
+          add(f, SIGNAL_WEIGHTS.STATIC_FORMAT * 1.1, 'format'),
+        );
+        (intent.collaborationTypes ?? []).forEach((c) =>
+          add(c, SIGNAL_WEIGHTS.STATIC_GOAL * 0.8, 'goal'),
+        );
+        (intent.seeds?.discover ?? []).forEach((t) => add(t, 2.5, 'tag'));
+        (intent.seeds?.feed ?? []).forEach((t) => add(t, 2, 'tag'));
+        (intent.negativeSignals ?? []).forEach((n) => addNegative(n, 6));
+      }
     }
 
     const profileIdsFromSwipes = swipes

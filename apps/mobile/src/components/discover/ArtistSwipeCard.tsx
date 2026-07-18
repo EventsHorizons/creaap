@@ -26,12 +26,12 @@ function ArtistSwipeCardInner({
   onSwipeLeft,
   onTap,
   onLongPress,
-  onFollow,
+  onLike,
   onSave,
-  onCollaborate,
   onShare,
   isSaved = false,
-  isFollowing = false,
+  isLiked = false,
+  actionLoading,
 }: ArtistSwipeCardProps) {
   const { theme } = useTheme();
   const { preset, autoplayVideos } = useExperience();
@@ -148,12 +148,12 @@ function ArtistSwipeCardInner({
         card={card}
         onTap={onTap}
         onLongPress={onLongPress}
-        onFollow={onFollow}
+        onLike={onLike}
         onSave={onSave}
-        onCollaborate={onCollaborate}
         onShare={onShare}
         isSaved={isSaved}
-        isFollowing={isFollowing}
+        isLiked={isLiked}
+        actionLoading={actionLoading}
         media={media}
         shellStyle={cardStyle}
         likeEdgeStyle={likeEdge}

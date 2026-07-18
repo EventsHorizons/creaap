@@ -1,4 +1,4 @@
-import type { CursorIconName } from '@/components/ui/Icon';
+import type { CursorIconName } from '@/components/icons';
 import type { ReputationTier } from '@creaap/types';
 
 export type ProfileContentTab =

@@ -4,7 +4,7 @@ import { Video, ResizeMode } from 'expo-av';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 
 interface ProfileIntroVideoProps {
   uri: string;

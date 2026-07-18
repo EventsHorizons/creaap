@@ -3,7 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { ProfileView } from '@/components/profile/ProfileView';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Screen } from '@/components/ui/ScreenHeader';
-import { TabIcons } from '@/components/ui/Icon';
+import { TabIcons } from '@/components/icons';
 
 /** Tab Perfil — perfil propio con barra inferior visible. */
 export default function ProfileTab() {

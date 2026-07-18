@@ -4,7 +4,7 @@ import type { ReputationTier } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { REPUTATION_TIER_LABELS } from './constants';
 
 interface ProfileReputationChipProps {

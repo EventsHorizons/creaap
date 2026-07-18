@@ -1,5 +1,5 @@
 import React, { useMemo, useCallback } from 'react';
-import { Pressable, StyleSheet, StyleProp, ViewStyle, Platform } from 'react-native';
+import { Pressable, StyleSheet, StyleProp, ViewStyle, Platform, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useAnimatedStyle,
@@ -9,7 +9,7 @@ import Animated, {
 import { useTheme } from '@/theme/ThemeContext';
 import { layout, hairlineWidth, actionButtonSize } from '@/theme';
 import { pointerEventsNone } from '@/theme/pointer-events';
-import { CursorIcon, type CursorIconName } from './CursorIcon';
+import { Icon, resolveGlyph, type CursorIconName, type IconActionId } from '@/components/icons';
 import { useWavePress } from './useWavePress';
 import type { SemanticTheme } from '@/theme/palettes';
 
@@ -26,13 +26,22 @@ export type CreativeAction =
   | 'message'
   | 'quick';
 
-const ACTION_ICON: Record<CreativeAction, CursorIconName> = {
-  save: 'bookmark',
-  like: 'heart',
-  collaborate: 'handshake',
-  follow: 'user-plus',
+const ACTION_TO_ICON_ACTION: Partial<Record<CreativeAction, IconActionId>> = {
+  save: 'save',
+  like: 'like',
+  collaborate: 'collaborate',
+  follow: 'follow',
   share: 'share',
-  message: 'message-circle',
+  message: 'message',
+};
+
+const ACTION_ICON: Record<CreativeAction, CursorIconName> = {
+  save: resolveGlyph('save'),
+  like: resolveGlyph('like'),
+  collaborate: resolveGlyph('collaborate'),
+  follow: resolveGlyph('follow'),
+  share: resolveGlyph('share'),
+  message: resolveGlyph('message'),
   quick: 'sparkles',
 };
 
@@ -53,6 +62,7 @@ export interface CreativeActionButtonProps {
   active?: boolean;
   onPress: () => void;
   disabled?: boolean;
+  loading?: boolean;
   size?: number;
   style?: StyleProp<ViewStyle>;
   /** Override default accessibility label (e.g. comment vs message) */
@@ -88,13 +98,14 @@ export function CreativeActionButton({
   active = false,
   onPress,
   disabled,
+  loading = false,
   size = actionButtonSize,
   style,
   accent,
   variant = 'surface',
   accessibilityLabel,
 }: CreativeActionButtonProps) {
-  const { theme } = useTheme();
+  const { theme, colors } = useTheme();
   const isOverlay = variant === 'overlay';
   const resolvedAccent =
     accent ?? (isOverlay || action === 'collaborate' || action === 'follow' ? 'wave' : 'coral');
@@ -107,16 +118,22 @@ export function CreativeActionButton({
   }));
 
   const iconName: CursorIconName =
-    active && action === 'save' ? 'bookmark-check' : ACTION_ICON[action];
+    active && action === 'save'
+      ? 'bookmark-check'
+      : active && action === 'follow'
+        ? 'circle-check'
+        : ACTION_ICON[action];
 
   const showWave = isOverlay || resolvedAccent === 'wave';
+  const isDisabled = disabled || loading;
 
   const handlePress = useCallback(() => {
+    if (isDisabled) return;
     onPress();
-  }, [onPress]);
+  }, [isDisabled, onPress]);
 
   const handlePressIn = () => {
-    if (disabled) return;
+    if (isDisabled) return;
     if (isOverlay) {
       scale.value = withSpring(0.86, PRESS_SPRING);
       setActive(true);
@@ -137,7 +154,7 @@ export function CreativeActionButton({
   const Button = (
     <Pressable
       onPress={handlePress}
-      disabled={disabled}
+      disabled={isDisabled}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       {...(isOverlay && Platform.OS === 'web'
@@ -151,15 +168,16 @@ export function CreativeActionButton({
       accessibilityState={{ selected: active }}
       style={({ pressed }) => [
         styles.base,
-        !isOverlay && pressed && !disabled && resolvedAccent !== 'wave' && styles.tintPressed,
+        !isOverlay && pressed && !isDisabled && resolvedAccent !== 'wave' && styles.tintPressed,
         !isOverlay && active && resolvedAccent === 'coral' && styles.activeRing,
-        disabled && styles.disabled,
+        !isOverlay && active && resolvedAccent === 'wave' && styles.activeWaveRing,
+        isDisabled && styles.disabled,
         !isOverlay ? style : undefined,
       ]}
     >
       {({ pressed }) => (
         <>
-          {showWave && (
+          {showWave && !loading && (
             <AnimatedGradient
               colors={[...theme.interactiveGradient]}
               start={{ x: 0, y: 0.5 }}
@@ -167,18 +185,27 @@ export function CreativeActionButton({
               style={[StyleSheet.absoluteFill, styles.waveGlow, gradientStyle, pointerEventsNone]}
             />
           )}
-          <CursorIcon
-            name={iconName}
-            size={size >= 44 ? 20 : 18}
-            strokeWidth={1.5}
-            color={resolveIconColor(theme, {
-              isOverlay,
-              pressed,
-              active,
-              accent: resolvedAccent,
-            })}
-            tone="primary"
-          />
+          {loading ? (
+            <ActivityIndicator
+              size="small"
+              color={isOverlay ? OVERLAY_ICON_IDLE : colors.text.secondary}
+            />
+          ) : (
+            <Icon
+              action={ACTION_TO_ICON_ACTION[action]}
+              name={iconName}
+              size={size >= 44 ? 20 : 18}
+              strokeWidth={1.5}
+              filled={active && action === 'like'}
+              color={resolveIconColor(theme, {
+                isOverlay,
+                pressed,
+                active,
+                accent: resolvedAccent,
+              })}
+              tone="primary"
+            />
+          )}
         </>
       )}
     </Pressable>
@@ -219,6 +246,9 @@ function createStyles(theme: SemanticTheme, size: number, overlay: boolean) {
     },
     activeRing: {
       borderColor: theme.coral,
+    },
+    activeWaveRing: {
+      borderColor: theme.amethyst,
     },
     disabled: {
       opacity: 0.45,

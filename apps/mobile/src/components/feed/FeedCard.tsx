@@ -49,7 +49,6 @@ function FeedCardInner({
   }, [toggleLike]);
 
   const handleSave = useCallback(async () => {
-    await fireInteractionHaptic('save');
     await toggleSave();
   }, [toggleSave]);
 

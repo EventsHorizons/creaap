@@ -198,9 +198,14 @@ export class FeedService {
 
   async createPost(userId: string, dto: CreatePostDto) {
 
-    let mediaAssetId: string | undefined;
+    let mediaAssetId = dto.mediaAssetId;
 
-    if (dto.mediaUrl) {
+    if (mediaAssetId) {
+      const existing = await prisma.mediaAsset.findFirst({
+        where: { id: mediaAssetId, ownerId: userId },
+      });
+      if (!existing) throw new NotFoundException('Media asset not found');
+    } else if (dto.mediaUrl) {
 
       const asset = await prisma.mediaAsset.create({
 
@@ -240,7 +245,9 @@ export class FeedService {
 
         mediaAssetId,
 
-        publishedAt: new Date(),
+        visibility: dto.visibility ?? 'PUBLIC',
+
+        publishedAt: dto.visibility === 'PRIVATE' ? null : new Date(),
 
       },
 

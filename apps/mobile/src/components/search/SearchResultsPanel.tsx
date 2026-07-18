@@ -38,7 +38,7 @@ import { spacing, typography, radius, hairlineWidth, fonts } from '@/theme';
 
 import type { ColorPalette } from '@/theme/palettes';
 
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 
 import { Chip } from '@/components/ui/Chip';
 

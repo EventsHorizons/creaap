@@ -5,7 +5,8 @@ import { Screen } from '@/components/ui/ScreenHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { AppIcon, TabIcons, type AppIconName } from '@/components/ui/Icon';
+import { NotificationRow } from '@/components/notifications/NotificationRow';
+import { AppIcon, TabIcons, type AppIconName } from '@/components/icons';
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -14,10 +15,13 @@ import {
 import { useSocialActivity } from '@/hooks/useSocial';
 import { useSafeTabBarHeight } from '@/hooks/useSafeTabBarHeight';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography, radius, hairlineWidth, fonts } from '@/theme';
+import { layout, typography, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import type { NotificationItem, SocialActivityItem } from '@creaap/types';
 import { NAV } from '@/content/navigationCopy';
+import { ASYNC_COPY, NOTIFICATIONS_STATES } from '@/content/screenStates';
+import { AsyncScreenBody } from '@/components/ui/AsyncScreenBody';
+import type { AsyncScreenStatus } from '@/components/ui/AsyncScreenBody';
 
 function formatRelativeTime(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -39,7 +43,7 @@ function notificationIcon(type: string): AppIconName {
     case 'COMMENT':
       return 'message-circle';
     case 'COLLABORATION':
-      return 'sparkles';
+      return 'handshake';
     case 'MATCH':
       return TabIcons.people;
     case 'DAILY_PICK':
@@ -68,12 +72,14 @@ export default function NotificationsScreen() {
   const {
     data: notifications,
     isLoading: loadingNotifs,
+    isError: notifsError,
     refetch: refetchNotifs,
     isRefetching: refetchingNotifs,
   } = useNotifications();
   const {
     data: activityData,
     isLoading: loadingActivity,
+    isError: activityError,
     refetch: refetchActivity,
     isRefetching: refetchingActivity,
   } = useSocialActivity();
@@ -82,6 +88,7 @@ export default function NotificationsScreen() {
 
   const activity = activityData?.data ?? [];
   const isLoading = loadingNotifs || loadingActivity;
+  const isError = notifsError || activityError;
   const isRefetching = refetchingNotifs || refetchingActivity;
 
   const handleRefresh = useCallback(() => {
@@ -124,34 +131,55 @@ export default function NotificationsScreen() {
   );
 
   const unreadCount = notifications?.filter((n) => !n.readAt).length ?? 0;
-
-  if (isLoading) {
-    return (
-      <Screen edges={['top']}>
-        <NotificationsHeader unreadCount={unreadCount} />
-        <LoadingSkeleton variant="list" />
-      </Screen>
-    );
-  }
-
   const hasContent = (notifications?.length ?? 0) > 0 || activity.length > 0;
 
-  return (
-    <Screen edges={['top']} style={styles.screen}>
-      <NotificationsHeader
-        unreadCount={unreadCount}
-        onMarkAllRead={unreadCount > 0 ? () => markAllRead.mutate() : undefined}
-      />
+  let asyncStatus: AsyncScreenStatus = 'ready';
+  if (isLoading) asyncStatus = 'loading';
+  else if (isError && !hasContent) asyncStatus = 'error';
+  else if (!hasContent) asyncStatus = 'empty';
 
-      {!hasContent ? (
-        <EmptyState
-          iconName="bell"
-          title="Sin novedades"
-          description="Aquí verás matches, colaboraciones, comentarios y seguidores."
-          actionLabel={NAV.goDiscover}
-          onAction={() => router.push('/(tabs)/discover')}
+  return (
+    <AsyncScreenBody
+      status={asyncStatus}
+      loading={
+        <Screen edges={['top']}>
+          <NotificationsHeader unreadCount={unreadCount} />
+          <LoadingSkeleton variant="list" />
+        </Screen>
+      }
+      error={
+        <Screen edges={['top']}>
+          <NotificationsHeader unreadCount={0} />
+          <EmptyState
+            variant="error"
+            iconName="bell"
+            title={ASYNC_COPY.errorTitle}
+            description={NOTIFICATIONS_STATES.errorDescription}
+            actionLabel={ASYNC_COPY.retryLabel}
+            onAction={handleRefresh}
+          />
+        </Screen>
+      }
+      empty={
+        <Screen edges={['top']} style={styles.screen}>
+          <NotificationsHeader unreadCount={0} />
+          <EmptyState
+            variant="empty"
+            iconName="bell"
+            title={NOTIFICATIONS_STATES.emptyTitle}
+            description={NOTIFICATIONS_STATES.emptyDescription}
+            actionLabel={NAV.goDiscover}
+            onAction={() => router.push('/(tabs)/discover')}
+          />
+        </Screen>
+      }
+    >
+      <Screen edges={['top']} style={styles.screen}>
+        <NotificationsHeader
+          unreadCount={unreadCount}
+          onMarkAllRead={unreadCount > 0 ? () => markAllRead.mutate() : undefined}
         />
-      ) : (
+
         <FlatList
           data={[
             ...(activity.length > 0
@@ -166,7 +194,11 @@ export default function NotificationsScreen() {
           keyExtractor={(row) => row.id}
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} tintColor={colors.text.primary} />
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={handleRefresh}
+              tintColor={colors.text.primary}
+            />
           }
           renderItem={({ item: row }) => {
             if (row.kind === 'section') {
@@ -177,7 +209,11 @@ export default function NotificationsScreen() {
               return (
                 <Pressable style={styles.row} onPress={() => openActivity(item)}>
                   <View style={styles.iconWrap}>
-                    <AppIcon name={notificationIcon(item.type)} size={16} color={colors.text.primary} />
+                    <AppIcon
+                      name={notificationIcon(item.type)}
+                      size={16}
+                      color={colors.text.primary}
+                    />
                   </View>
                   <View style={styles.rowBody}>
                     <Text style={styles.rowTitle}>{item.title}</Text>
@@ -193,26 +229,20 @@ export default function NotificationsScreen() {
             }
             const item = row.item;
             return (
-              <Pressable style={[styles.row, !item.readAt && styles.rowUnread]} onPress={() => openNotification(item)}>
-                <View style={styles.iconWrap}>
-                  <AppIcon name={notificationIcon(item.type)} size={16} color={colors.text.primary} />
-                </View>
-                <View style={styles.rowBody}>
-                  <Text style={styles.rowTitle}>{item.title}</Text>
-                  {item.body ? (
-                    <Text style={styles.rowSubtitle} numberOfLines={2}>
-                      {item.body}
-                    </Text>
-                  ) : null}
-                  <Text style={styles.rowTime}>{formatRelativeTime(item.createdAt)}</Text>
-                </View>
-                {!item.readAt ? <View style={styles.unreadDot} /> : null}
-              </Pressable>
+              <NotificationRow
+                item={item}
+                unread={!item.readAt}
+                timeLabel={formatRelativeTime(item.createdAt)}
+                onPress={() => openNotification(item)}
+                onMarkRead={() => {
+                  if (!item.readAt) markRead.mutate(item.id);
+                }}
+              />
             );
           }}
         />
-      )}
-    </Screen>
+      </Screen>
+    </AsyncScreenBody>
   );
 }
 
@@ -251,9 +281,9 @@ function createHeaderStyles(colors: ColorPalette) {
     bar: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      gap: spacing.sm,
+      paddingHorizontal: layout.space.md,
+      paddingVertical: layout.space.sm,
+      gap: layout.space.sm,
       borderBottomWidth: hairlineWidth,
       borderBottomColor: colors.border.subtle,
     },
@@ -273,31 +303,31 @@ function createStyles(colors: ColorPalette, tabBarHeight: number) {
   return StyleSheet.create({
     screen: { flex: 1 },
     list: {
-      paddingHorizontal: spacing.lg,
-      paddingBottom: tabBarHeight + spacing.md,
+      paddingHorizontal: layout.space.lg,
+      paddingBottom: tabBarHeight + layout.space.md,
     },
     section: {
       ...typography.caption,
-      fontFamily: fonts.semiBold,
+      fontFamily: fonts.sansSemiBold,
       color: colors.text.tertiary,
       textTransform: 'uppercase',
       letterSpacing: 0.6,
-      marginTop: spacing.lg,
-      marginBottom: spacing.sm,
+      marginTop: layout.space.lg,
+      marginBottom: layout.space.sm,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: spacing.md,
-      paddingVertical: spacing.md,
+      gap: layout.space.md,
+      paddingVertical: layout.space.md,
       borderBottomWidth: hairlineWidth,
       borderBottomColor: colors.border.subtle,
     },
     rowUnread: {
       backgroundColor: colors.bg.elevated,
-      marginHorizontal: -spacing.sm,
-      paddingHorizontal: spacing.sm,
-      borderRadius: radius.lg,
+      marginHorizontal: -layout.space.sm,
+      paddingHorizontal: layout.space.sm,
+      borderRadius: layout.radius.md,
     },
     iconWrap: {
       width: 36,

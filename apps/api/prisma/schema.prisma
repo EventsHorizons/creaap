@@ -135,6 +135,8 @@ model User {
   lastStreakAt           DateTime?
   lastRetentionDigestKey String?
   passwordResetTokens    PasswordResetToken[]
+  subscriptions          Subscription[]
+  entitlementOverrides   EntitlementOverride[]
 }
 
 model PasswordResetToken {
@@ -175,6 +177,8 @@ model Profile {
   goals            String[]   @default([])
   preferredFormats String[]   @default([])
   skills           String[]   @default([])
+  /** CreativeDNA / Intent Profile JSON (Entrega 05). */
+  creativeIntent   Json?
   isVerified       Boolean    @default(false)
   visibility       Visibility @default(PUBLIC)
   createdAt        DateTime   @default(now())
@@ -516,4 +520,40 @@ model PlatformSetting {
   key       String   @id
   value     Json     @default("{}")
   updatedAt DateTime @updatedAt
+}
+
+/// E12 — Creative Professional OS subscription (billing skeleton).
+model Subscription {
+  id                   String   @id @default(cuid())
+  userId               String
+  plan                 String   @default("free") // free | pro | studio | business
+  status               String   @default("active") // active | canceled | past_due | trialing | incomplete
+  interval             String   @default("month") // month | year
+  stripeCustomerId     String?
+  stripeSubscriptionId String?  @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([stripeCustomerId])
+}
+
+/// Optional admin/demo entitlement overrides (never sell reputation).
+model EntitlementOverride {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  enabled   Boolean  @default(true)
+  reason    String?
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
 }

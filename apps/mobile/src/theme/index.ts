@@ -13,32 +13,13 @@ export {
   type SemanticTheme,
 } from './palettes';
 export { ThemeProvider, useTheme } from './ThemeContext';
+export { layout, type LayoutSpace, type LayoutRadius } from './layout';
+export { DESIGN_TOKEN_MAP, A11Y } from './design-tokens';
 
-/** @deprecated Use useTheme().colors.scheme */
+/** @deprecated Use useTheme().colors */
 export { lightColors as colors } from './palettes';
 
-/** Cursor design system — 4pt grid, clinical radii, zero elevation */
-export const layout = {
-  space: {
-    xs: 4,
-    sm: 8,
-    md: 12,
-    lg: 16,
-    xl: 24,
-    '2xl': 32,
-  },
-  radius: {
-    sm: 6,
-    md: 8,
-    /** Portfolio cards — playlist tile rhythm */
-    card: 10,
-    /** Immersive media cards */
-    media: 14,
-    pill: 9999,
-  },
-} as const;
-
-/** @deprecated Prefer layout.space */
+/** @deprecated Prefer layout.space — mismos valores + 3xl/4xl */
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -50,7 +31,12 @@ export const spacing = {
   '4xl': 48,
 } as const;
 
-/** @deprecated Prefer layout.radius.md (8) */
+/**
+ * @deprecated Prefer layout.radius
+ * - sm/md → layout.radius.sm/md
+ * - lg/xl/2xl → layout.radius.md (clínico 8)
+ * - full → layout.radius.pill
+ */
 export const radius = {
   sm: 6,
   md: 8,

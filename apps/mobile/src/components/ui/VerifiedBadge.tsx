@@ -1,17 +1,17 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { AppIcon } from '@/components/ui/Icon';
+import { Icon } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 
 type VerifiedBadgeProps = {
-  /** Email confirmado — check azul estilo Tinder */
+  /** Email confirmado */
   account?: boolean;
   /** Verificación de creador (admin) */
   creator?: boolean;
   size?: number;
 };
 
-/** Insignia de confianza junto al nombre. */
+/** Insignia de confianza — action `verified` (nunca toast de éxito). */
 export function VerifiedBadge({ account = false, creator = false, size = 16 }: VerifiedBadgeProps) {
   const { colors, theme } = useTheme();
   const styles = useMemo(() => createStyles(size), [size]);
@@ -21,8 +21,8 @@ export function VerifiedBadge({ account = false, creator = false, size = 16 }: V
   const bg = account ? theme.interactiveGradient[1] : colors.text.primary;
 
   return (
-    <View style={[styles.wrap, { backgroundColor: bg }]}>
-      <AppIcon name="check" size={size - 6} color="#FFFFFF" />
+    <View style={[styles.wrap, { backgroundColor: bg }]} accessibilityLabel="Perfil verificado">
+      <Icon action="verified" size={size - 6} color="#FFFFFF" />
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { Dimensions } from 'react-native';
 import type { DiscoverCard } from '@creaap/types';
+import type { DiscoverCardActionRailProps } from './DiscoverCardActionRail';
 
 export interface ArtistSwipeCardProps {
   card: DiscoverCard;
@@ -8,12 +9,12 @@ export interface ArtistSwipeCardProps {
   onSwipeLeft: () => void;
   onTap: () => void;
   onLongPress: () => void;
-  onFollow: () => void;
+  onLike: () => void;
   onSave: () => void;
-  onCollaborate: () => void;
   onShare: () => void;
   isSaved?: boolean;
-  isFollowing?: boolean;
+  isLiked?: boolean;
+  actionLoading?: DiscoverCardActionRailProps['loading'];
 }
 
 export const SWIPE_CARD_WIDTH = Dimensions.get('window').width;

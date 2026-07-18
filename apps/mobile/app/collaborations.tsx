@@ -13,7 +13,7 @@ import { spacing, typography, radius, fonts, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import type { CollaborationItem } from '@creaap/types';
 import { NAV } from '@/content/navigationCopy';
-import { TabIcons } from '@/components/ui/Icon';
+import { TabIcons } from '@/components/icons';
 
 function CollaborationsContent() {
   const router = useRouter();

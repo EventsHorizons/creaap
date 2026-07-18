@@ -4,7 +4,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { CursorIcon, type CursorIconName } from '@/components/ui/CursorIcon';
+import { CursorIcon, type CursorIconName } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { getTabBarColors, tabBarTokens } from '@/theme/tab-bar';
 import { wrapPressForWeb } from '@/utils/webA11y';

@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString, IsArray, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsArray, MaxLength, IsIn } from 'class-validator';
 import { PostType } from '@prisma/client';
 
 export class CreatePostDto {
@@ -20,9 +20,17 @@ export class CreatePostDto {
   mediaUrl?: string;
 
   @IsOptional()
+  @IsString()
+  mediaAssetId?: string;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   tags?: string[];
+
+  @IsOptional()
+  @IsIn(['PUBLIC', 'PRIVATE', 'UNLISTED'])
+  visibility?: 'PUBLIC' | 'PRIVATE' | 'UNLISTED';
 }
 
 export class UpdatePostDto {

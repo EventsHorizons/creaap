@@ -5,7 +5,7 @@ import { Screen } from '@/components/ui/ScreenHeader';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { useCollections } from '@/hooks/useConnect';
 import { useSavedPosts } from '@/hooks/useRetention';

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Screen } from '@/components/ui/ScreenHeader';
 import { Button } from '@/components/ui/Button';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, fonts, radius, layout } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';

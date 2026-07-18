@@ -56,6 +56,22 @@ import { EmailModule } from './modules/email/email.module';
 
 import { SupabaseModule } from './modules/supabase/supabase.module';
 
+import { CreativeIdentityModule } from './modules/creative-identity/creative-identity.module';
+
+import { GrowthModule } from './modules/growth/growth.module';
+
+import { MonetizationModule } from './modules/monetization/monetization.module';
+
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+
+import { BillingModule } from './modules/billing/billing.module';
+
+import { AdsModule } from './modules/ads/ads.module';
+
+import { PremiumAnalyticsModule } from './modules/premium-analytics/premium-analytics.module';
+
+import { PlusModule } from './modules/plus/plus.module';
+
 @Module({
 
   imports: [
@@ -81,6 +97,8 @@ import { SupabaseModule } from './modules/supabase/supabase.module';
     AuthModule,
 
     ProfilesModule,
+
+    CreativeIdentityModule,
 
     DiscoveryModule,
 
@@ -117,6 +135,20 @@ import { SupabaseModule } from './modules/supabase/supabase.module';
     RetentionModule,
 
     CollaborationsModule,
+
+    GrowthModule,
+
+    EntitlementsModule,
+
+    MonetizationModule,
+
+    BillingModule,
+
+    AdsModule,
+
+    PremiumAnalyticsModule,
+
+    PlusModule,
 
   ],
 

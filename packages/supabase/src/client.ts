@@ -12,12 +12,15 @@ export function createSupabaseClient(
   options?: {
     storage?: SupportedStorage;
     detectSessionInUrl?: boolean;
+    /** Default true. Set false when host is unreachable to avoid refresh spam. */
+    autoRefreshToken?: boolean;
+    persistSession?: boolean;
   },
 ): CreaapSupabaseClient {
   return createClient<Database>(config.url, config.anonKey, {
     auth: {
-      autoRefreshToken: true,
-      persistSession: true,
+      autoRefreshToken: options?.autoRefreshToken ?? true,
+      persistSession: options?.persistSession ?? true,
       detectSessionInUrl: options?.detectSessionInUrl ?? false,
       storage: options?.storage,
     },
@@ -35,7 +38,7 @@ export function getSupabaseClient(
   const config = getSupabasePublicConfig(env);
   if (!config) return null;
 
-  const key = `${config.url}:${config.anonKey}`;
+  const key = `${config.url}:${config.anonKey}:ar=${options?.autoRefreshToken !== false}:ps=${options?.persistSession !== false}`;
   if (cachedClient && cachedKey === key) return cachedClient;
 
   cachedClient = createSupabaseClient(config, options);

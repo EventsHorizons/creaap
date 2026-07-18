@@ -4,10 +4,11 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
+  View,
   ViewStyle,
   StyleProp,
 } from 'react-native';
-import { ArrowRight } from 'lucide-react-native';
+import { CursorIcon } from '@/components/icons';
 import Animated from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { hairlineWidth, premiumButtonSizes, fonts } from '@/theme';
@@ -78,12 +79,14 @@ export function PremiumButton({
           <>
             <Text style={styles.label}>{title}</Text>
             {showArrow ? (
-              <ArrowRight
-                size={iconSize}
-                color={arrowColor}
-                strokeWidth={1.75}
-                style={styles.arrow}
-              />
+              <View style={styles.arrow}>
+                <CursorIcon
+                  name="arrow-right"
+                  size={iconSize}
+                  color={arrowColor}
+                  strokeWidth={1.5}
+                />
+              </View>
             ) : null}
           </>
         )}
@@ -209,12 +212,14 @@ export function PremiumHeroCta({
           <>
             <Text style={styles.label}>{title}</Text>
             {showArrow ? (
-              <ArrowRight
-                size={18}
-                color={isDark ? '#1E1F25' : '#F6F2EC'}
-                strokeWidth={1.75}
-                style={styles.heroArrow}
-              />
+              <View style={styles.heroArrow}>
+                <CursorIcon
+                  name="arrow-right"
+                  size={18}
+                  color={isDark ? '#1E1F25' : '#F6F2EC'}
+                  strokeWidth={1.5}
+                />
+              </View>
             ) : null}
           </>
         )}

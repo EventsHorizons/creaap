@@ -3,6 +3,8 @@ import { prisma } from '../../prisma/prisma.service';
 import { RecommendationService } from '../recommendations/recommendation.service';
 import { SocialNotificationsService } from '../social/social-notifications.service';
 import { TrustService } from '../trust/trust.service';
+import { GrowthService } from '../growth/growth.service';
+import { GROWTH_EVENTS } from '../growth/growth.events';
 
 @Injectable()
 export class InteractionsService {
@@ -10,6 +12,7 @@ export class InteractionsService {
     private recommendations: RecommendationService,
     private socialNotifications: SocialNotificationsService,
     private trust: TrustService,
+    private growth: GrowthService,
   ) {}
 
   async followProfile(actorId: string, profileId: string) {
@@ -31,6 +34,7 @@ export class InteractionsService {
         data: { followerId: actorId, followingId: profile.userId },
       });
       await this.socialNotifications.notifyFollow(actorId, profile.userId);
+      void this.growth.track(actorId, GROWTH_EVENTS.first_follow, { profileId });
     }
 
     await this.recommendations.trackFollow(actorId, profileId);
@@ -89,10 +93,15 @@ export class InteractionsService {
     });
 
     if (!existing) {
-      await prisma.collaborationRequest.create({
+      const created = await prisma.collaborationRequest.create({
         data: { fromUserId: actorId, toUserId: targetUserId },
       });
-      await this.socialNotifications.notifyCollaboration(actorId, targetUserId);
+      await this.socialNotifications.notifyCollaboration(actorId, targetUserId, created.id);
+      void this.growth.track(actorId, GROWTH_EVENTS.first_collaboration_request, {
+        collaborationId: created.id,
+      });
+    } else {
+      await this.socialNotifications.notifyCollaboration(actorId, targetUserId, existing.id);
     }
 
     const profile = await prisma.profile.findUnique({ where: { userId: targetUserId } });

@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { apiFetch } from '@/services/api';
 import { showSafeError } from '@/utils/safeError';
+import { showInteractionFeedback } from '@/stores/interactionFeedbackStore';
 import { patchFeedPostInCache } from '@/hooks/feedCache';
 import type { FeedPost, PaginatedResponse, PostType } from '@creaap/types';
+import type { ContentVisibility } from '@/hooks/usePortfolio';
 
 export interface FeedFilters {
   q?: string;
@@ -52,7 +54,9 @@ export function useCreatePost() {
       title?: string;
       body?: string;
       mediaUrl?: string;
+      mediaAssetId?: string;
       tags?: string[];
+      visibility?: ContentVisibility;
     }) =>
       apiFetch('/feed', {
         method: 'POST',
@@ -87,6 +91,7 @@ export function useSavePost() {
       apiFetch(`/feed/${postId}/save`, { method: save ? 'POST' : 'DELETE' }),
     onSuccess: (_data, { postId, save }) => {
       patchFeedPostInCache(queryClient, postId, { isSaved: save });
+      showInteractionFeedback(save ? 'Guardado en tu biblioteca' : 'Quitado de guardados');
     },
     onError: (e) => showSafeError(e, 'No se pudo actualizar el guardado'),
   });

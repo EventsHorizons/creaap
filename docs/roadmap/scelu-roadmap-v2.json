@@ -1,0 +1,852 @@
+{
+  "version": "2.0",
+  "product": "Scelu",
+  "displayBrand": "Creaap",
+  "updated": "2026-07-15",
+  "market": "LATAM → global",
+  "northStar": "verified_collaborations",
+  "principles": [
+    "evolve_do_not_rebuild",
+    "security_is_transversal",
+    "backend_before_flagged_ui",
+    "tabs_immutable",
+    "affinity_is_not_asi"
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "key": "foundation",
+      "name": "Foundation",
+      "status": "done",
+      "objective": "Monorepo, constitución, contratos base y postura mínima de seguridad.",
+      "scope": "Scaffold apps/api, mobile, web, admin; env secrets; health; auth bootstrap.",
+      "tasks": [
+        "Adoptar Constitución Scelu 2.0",
+        "Configurar Supabase + JWT híbrido HTTP",
+        "Throttling + ValidationPipe + CORS"
+      ],
+      "modules": ["auth", "supabase", "health", "profiles"],
+      "dependsOn": [],
+      "risks": ["Secretos en .env mal gestionados"],
+      "threats": ["T01_credential_leak", "T02_open_cors"],
+      "mitigations": ["Secrets solo en vault/CI", "CORS allowlist en prod"],
+      "deliverables": ["A1", "monorepo runnable"],
+      "acceptance": ["API health OK", "login JWT o Supabase"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Platform",
+      "uxImpact": "low",
+      "backendImpact": "high",
+      "securityImpact": "high",
+      "uiReference": "n/a — infra",
+      "securityUxReference": "sesión clara post-login",
+      "securityGate": {
+        "id": "SG-01",
+        "required": true,
+        "criteria": [
+          "No secrets en git",
+          "HTTPS en entornos remotos",
+          "ValidationPipe global whitelist"
+        ]
+      },
+      "mappedEntregas": [1]
+    },
+    {
+      "id": 2,
+      "key": "product_clarity",
+      "name": "Product clarity",
+      "status": "done",
+      "objective": "JTBD, NSM, diferenciación y límites de producto (qué no es).",
+      "scope": "A1, A9, métricas; affinity ≠ ASI documentado.",
+      "tasks": ["Auditoría estratégica", "Bloquear badge ASI hasta modelo real"],
+      "modules": [],
+      "dependsOn": [1],
+      "risks": ["Scope creep hacia red social genérica"],
+      "threats": ["T03_feature_drift"],
+      "mitigations": ["Constitución + flags default off"],
+      "deliverables": ["ENTREGA_01", "A1", "A9"],
+      "acceptance": ["NSM = colaboraciones verificadas", "5 tabs inmutables"],
+      "estimate": "M",
+      "priority": "P0",
+      "owner": "Product",
+      "uxImpact": "medium",
+      "backendImpact": "low",
+      "securityImpact": "low",
+      "uiReference": "Instagram nav + identidad Scelu",
+      "securityUxReference": "claridad de confianza vs popularidad",
+      "securityGate": {
+        "id": "SG-02",
+        "required": true,
+        "criteria": ["Decisiones canónicas escritas; conflictos documentados"]
+      },
+      "mappedEntregas": [1]
+    },
+    {
+      "id": 3,
+      "key": "creative_fingerprint",
+      "name": "Intelligent onboarding / creative fingerprint",
+      "status": "done",
+      "objective": "CreativeDNA como fuente de personalización under flag.",
+      "scope": "Intent calibrate, PATCH/GET creative-identity, seeds en scoring.",
+      "tasks": [
+        "Persistir creativeIntent",
+        "IntentCalibrateFlow flag",
+        "Panel DNA flag"
+      ],
+      "modules": ["creative-identity", "recommendations", "profiles"],
+      "dependsOn": [2],
+      "risks": ["Columna creativeIntent no aplicada en remoto"],
+      "threats": ["T04_pii_overcollection", "T05_intent_injection"],
+      "mitigations": ["DTO whitelist", "mínima colección", "SQL migration checklist"],
+      "deliverables": ["ENTREGA_05", "ENTREGA_07 panel"],
+      "acceptance": ["DNA under flag; RegisterFlow default intacto"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Product + Backend",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "medium",
+      "uiReference": "calibración chips, reveal corto",
+      "securityUxReference": "omitir/continuar luego; transparencia de datos",
+      "securityGate": {
+        "id": "SG-03",
+        "required": true,
+        "criteria": [
+          "Endpoints JWT-guarded",
+          "No PII extra en logs",
+          "Migration aplicada o deuda tracked"
+        ]
+      },
+      "mappedEntregas": [5, 7]
+    },
+    {
+      "id": 4,
+      "key": "ux_ui_redesign",
+      "name": "UX/UI redesign",
+      "status": "done",
+      "objective": "Mapa de experiencia, estados async y un objetivo por pantalla.",
+      "scope": "A2, AsyncScreenBody, screenStates Discover/Feed/Connect.",
+      "tasks": ["Experience map", "Estados loading/error/empty"],
+      "modules": ["mobile ux"],
+      "dependsOn": [2],
+      "risks": ["Rediseño cosmético que rompa flujos"],
+      "threats": ["T06_dark_patterns"],
+      "mitigations": ["Evolución incremental; Interaction Rules"],
+      "deliverables": ["ENTREGA_02", "A2"],
+      "acceptance": ["Ciclo Discover→perfil→conectar documentado"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Design + Mobile",
+      "uxImpact": "high",
+      "backendImpact": "none",
+      "securityImpact": "low",
+      "uiReference": "Instagram + Spotify + Behance (principios, no copia)",
+      "securityUxReference": "claridad, confianza, consistencia",
+      "securityGate": {
+        "id": "SG-04",
+        "required": true,
+        "criteria": ["Acciones destructivas confirmadas; copy no engañoso"]
+      },
+      "mappedEntregas": [2, 7]
+    },
+    {
+      "id": 5,
+      "key": "design_system",
+      "name": "Design system",
+      "status": "done",
+      "objective": "Tokens, layout canónico, icon language única.",
+      "scope": "A3, SCELU_ICON_LANGUAGE, theme/layout.",
+      "tasks": ["layout.* canónico", "Icon entry único"],
+      "modules": ["mobile theme", "icons"],
+      "dependsOn": [4],
+      "risks": ["Tokens duplicados vs spacing legacy"],
+      "threats": ["T07_inconsistent_trust_ui"],
+      "mitigations": ["Deprecar spacing; iconMap único"],
+      "deliverables": ["ENTREGA_03", "ENTREGA_04", "A3"],
+      "acceptance": ["Una voz visual; semántica iconos (❤️≠swipe)"],
+      "estimate": "M",
+      "priority": "P0",
+      "owner": "Design Systems",
+      "uxImpact": "high",
+      "backendImpact": "none",
+      "securityImpact": "low",
+      "uiReference": "Spotify + editorial",
+      "securityUxReference": "estados seguros y uniformes",
+      "securityGate": {
+        "id": "SG-05",
+        "required": true,
+        "criteria": ["Contraste mínimo en tokens críticos", "Touch targets documentados"]
+      },
+      "mappedEntregas": [3, 4]
+    },
+    {
+      "id": 6,
+      "key": "mobile_refactor",
+      "name": "Mobile refactor",
+      "status": "done",
+      "objective": "Mobile premium consumiendo A5; tips DNA; Feed async unificado.",
+      "scope": "Discover/Feed/Connect/Profile; sin reescribir tabs.",
+      "tasks": ["Tips dna-seed", "Panel DNA flag", "Feed AsyncScreenBody"],
+      "modules": ["discover", "feed", "profile", "connect"],
+      "dependsOn": [5, 3, 7],
+      "risks": ["Regresión tabs"],
+      "threats": ["T08_client_secret_exposure"],
+      "mitigations": ["Solo EXPO_PUBLIC_* no secretos", "apiFetch con token seguro"],
+      "deliverables": ["ENTREGA_07"],
+      "acceptance": ["tsc mobile OK", "flags default off"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Mobile",
+      "uxImpact": "high",
+      "backendImpact": "low",
+      "securityImpact": "medium",
+      "uiReference": "TikTok feed, Discover swipe controlado",
+      "securityUxReference": "interacción rápida y controlada",
+      "securityGate": {
+        "id": "SG-06",
+        "required": true,
+        "criteria": [
+          "Sin tokens en storage inseguro para refresh si aplica",
+          "Errores no filtran internals"
+        ]
+      },
+      "mappedEntregas": [7]
+    },
+    {
+      "id": 7,
+      "key": "backend_hardening",
+      "name": "Backend hardening",
+      "status": "in_progress",
+      "objective": "Endurecer API: Helmet, Swagger, auth WS=HTTP, auditoría, observabilidad.",
+      "scope": "Nest hardening; WS Supabase JWT; OpenAPI; request IDs; structured logs.",
+      "tasks": [
+        "Helmet + headers security",
+        "Chat gateway acepta JWT app + Supabase",
+        "Swagger / OpenAPI montado",
+        "Aplicar migration creativeIntent remoto",
+        "Audit log acciones críticas"
+      ],
+      "modules": ["chat", "auth", "media", "admin", "moderation"],
+      "dependsOn": [1],
+      "risks": ["Chat silent-fail con tokens Supabase"],
+      "threats": ["T09_ws_auth_bypass", "T10_missing_headers", "T11_abuse_scraping"],
+      "mitigations": [
+        "Unificar JwtStrategy en gateway",
+        "Helmet",
+        "Throttler endpoints sensibles",
+        "AdminGuard en rutas admin"
+      ],
+      "deliverables": ["API hardened", "A5 actualizado", "Swagger"],
+      "acceptance": [
+        "WS auth parity con HTTP",
+        "Helmet en prod",
+        "validate:roadmap SG-07 checkable"
+      ],
+      "estimate": "XL",
+      "priority": "P0",
+      "owner": "Backend + Security",
+      "uxImpact": "medium",
+      "backendImpact": "high",
+      "securityImpact": "critical",
+      "uiReference": "errores API estables para mobile",
+      "securityUxReference": "mensajes seguros; sin leak stack",
+      "securityGate": {
+        "id": "SG-07",
+        "required": true,
+        "criteria": [
+          "WS acepta same principals que HTTP",
+          "Helmet enabled",
+          "Rate limit global + auth stricter",
+          "Media magic-bytes + size limits retained"
+        ]
+      },
+      "mappedEntregas": [6, 9, 11, 14]
+    },
+    {
+      "id": 8,
+      "key": "intent_rec_loop",
+      "name": "Intent-based recommendation loop",
+      "status": "in_progress",
+      "objective": "Cerrar loop DNA → Discover/Feed → feedback → re-rank; ASI v1 interno.",
+      "scope": "Seeds, taste, ASI service; flags ASI badge off.",
+      "tasks": [
+        "Instrumentar eventos swipe/save/like hacia taste",
+        "ASI v1 métricas internas",
+        "No activar discoverAsiBadge sin DoD"
+      ],
+      "modules": ["recommendations", "discovery", "feed", "creative-identity"],
+      "dependsOn": [3, 7],
+      "risks": ["Sobreajuste a popularidad"],
+      "threats": ["T12_rec_manipulation", "T13_privacy_profiling"],
+      "mitigations": ["Weights transparentes ASI", "no badge prematuro", "throttle swipes"],
+      "deliverables": ["Loop medible", "dashboard interno ASI opc"],
+      "acceptance": ["Reasons dna-seed en clients", "ASI ≠ affinity en contratos"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Recs + Backend",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "medium",
+      "uiReference": "tips curación Spotify-like",
+      "securityUxReference": "explicabilidad tip; sin score engañoso",
+      "securityGate": {
+        "id": "SG-08",
+        "required": true,
+        "criteria": [
+          "ASI badge flag false en prod",
+          "No exponer factors internos sensibles",
+          "Anti-gaming: rate swipe actions"
+        ]
+      },
+      "mappedEntregas": [6, 7, 10]
+    },
+    {
+      "id": 9,
+      "key": "narrative_collab",
+      "name": "Narrative collaboration loop",
+      "status": "planned",
+      "objective": "Colaboración como entidad (estados, créditos, cierre) no solo mensaje.",
+      "scope": "CollaborationRequest → OS ligero; timeline; créditos verificables.",
+      "tasks": [
+        "Modelo estados collab",
+        "UI narrativa Connect/Collaborations",
+        "Créditos al cierre"
+      ],
+      "modules": ["collaborations", "chat", "trust", "notifications"],
+      "dependsOn": [7, 6],
+      "risks": ["Abuso de solicitudes / spam collab"],
+      "threats": ["T14_collab_spam", "T15_fake_credits"],
+      "mitigations": ["Throttle requests", "ambas partes confirman crédito", "report/block"],
+      "deliverables": ["Collab OS MVP", "NSM events"],
+      "acceptance": ["Ciclo request→accept→close→crédito"],
+      "estimate": "XL",
+      "priority": "P0",
+      "owner": "Product + Full-stack",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "high",
+      "uiReference": "historial proyecto editorial",
+      "securityUxReference": "evidencias, confirmación bilateral",
+      "securityGate": {
+        "id": "SG-09",
+        "required": true,
+        "criteria": [
+          "Solo participantes mutan estado",
+          "Créditos no unilaterales",
+          "Audit trail cierre"
+        ]
+      },
+      "mappedEntregas": [11, 15, 16]
+    },
+    {
+      "id": 10,
+      "key": "security_trust",
+      "name": "Security architecture and trust hardening",
+      "status": "planned",
+      "objective": "Trust layer: reportes, bloqueo, verificación, Security Center UX.",
+      "scope": "Trust/moderation endurecido; privacidad; sesiones; 2FA roadmap.",
+      "tasks": [
+        "Security Center (privacidad, sesiones, bloqueados)",
+        "Pipeline reportes + admin triage",
+        "Plan 2FA Supabase",
+        "Dependency audit CI"
+      ],
+      "modules": ["trust", "moderation", "admin", "auth"],
+      "dependsOn": [7],
+      "risks": ["Moderación manual insuficiente"],
+      "threats": ["T16_account_takeover", "T17_harassment", "T18_malware_upload"],
+      "mitigations": [
+        "Session revoke",
+        "block/report UX",
+        "media magic-bytes",
+        "npm audit en CI"
+      ],
+      "deliverables": ["A6 Trust (futuro)", "Security Center MVP", "threat model v1"],
+      "acceptance": ["Checklist de seguridad pre-beta aprobado"],
+      "estimate": "XL",
+      "priority": "P0",
+      "owner": "Security + Product",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "critical",
+      "uiReference": "badges créditos IMDb+LinkedIn",
+      "securityUxReference": "Apple HIG + banking UX + LinkedIn settings",
+      "securityGate": {
+        "id": "SG-10",
+        "required": true,
+        "criteria": [
+          "Incident response runbook draft",
+          "Critical actions audited",
+          "Dependency high/critical triaged"
+        ]
+      },
+      "mappedEntregas": [9, 14, 16]
+    },
+    {
+      "id": 11,
+      "key": "premium_monetization",
+      "name": "Premium analytics and monetization",
+      "status": "in_progress",
+      "objective": "Premium ético + analytics creativos; ads nativos under flag.",
+      "scope": "Suscripción stub, métricas perfil, feedNativeSponsored flag.",
+      "tasks": [
+        "Contratos billing",
+        "Analytics premium RBAC",
+        "Ads nativos flagged"
+      ],
+      "modules": ["admin", "feed", "profiles", "retention", "monetization", "billing", "ads"],
+      "dependsOn": [8, 10],
+      "risks": ["Monetización erosione confianza"],
+      "threats": ["T19_payment_fraud", "T20_data_leak_analytics"],
+      "mitigations": ["RBAC métricas", "no PII en ads partners", "flags"],
+      "deliverables": ["ENTREGA_12", "A7_monetization_contract", "premium surfaces", "validate:monetization"],
+      "acceptance": ["Paywall no bloquea loops NSM críticos"],
+      "estimate": "XL",
+      "priority": "P1",
+      "owner": "Growth + Backend",
+      "uxImpact": "medium",
+      "backendImpact": "high",
+      "securityImpact": "high",
+      "uiReference": "Spotify for Artists",
+      "securityUxReference": "acceso seguro, métricas protegidas",
+      "securityGate": {
+        "id": "SG-11",
+        "required": true,
+        "criteria": [
+          "Payments PCI vía proveedor",
+          "Analytics solo owner/admin",
+          "Ads labeled claramente"
+        ]
+      },
+      "mappedEntregas": [12]
+    },
+    {
+      "id": 12,
+      "key": "community_opportunities",
+      "name": "Community and opportunities",
+      "status": "planned",
+      "objective": "Jobs/oportunidades con matching DNA + anti-spam postulaciones.",
+      "scope": "Opportunities module deep; apply with evidence flag.",
+      "tasks": [
+        "Filtros avanzados",
+        "Compatibilidad DNA visible",
+        "Anti-spam apply"
+      ],
+      "modules": ["opportunities", "search", "creative-identity", "notifications"],
+      "dependsOn": [8, 9],
+      "risks": ["Spam de postulaciones"],
+      "threats": ["T21_job_spam", "T22_scam_briefs"],
+      "mitigations": ["Throttle apply", "report brief", "verified posters later"],
+      "deliverables": ["Prompt 15 Jobs"],
+      "acceptance": ["CTA único apply; matching explicable"],
+      "estimate": "L",
+      "priority": "P1",
+      "owner": "Product + Full-stack",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "high",
+      "uiReference": "LinkedIn Jobs (principios)",
+      "securityUxReference": "permisos, filtros, anti-spam",
+      "securityGate": {
+        "id": "SG-12",
+        "required": true,
+        "criteria": [
+          "Apply rate-limited",
+          "Brief content moderated",
+          "No scrape-friendly public dump"
+        ]
+      },
+      "mappedEntregas": [15]
+    },
+    {
+      "id": 13,
+      "key": "notifications_push",
+      "name": "Notifications / push",
+      "status": "planned",
+      "objective": "Notification Center + push con preferencias y anti-ruido.",
+      "scope": "In-app, push Expo, email opc; prefs usuario.",
+      "tasks": [
+        "Push tokens seguros",
+        "Preferencias granular",
+        "Dedup eventos"
+      ],
+      "modules": ["notifications", "email", "retention"],
+      "dependsOn": [7, 6],
+      "risks": ["Fatiga / leak vía push payload"],
+      "threats": ["T23_push_pii", "T24_notification_spam"],
+      "mitigations": ["Payload mínimo", "prefs opt-in categorías", "batching"],
+      "deliverables": ["Push MVP prefs"],
+      "acceptance": ["Mute categories; deep links seguros"],
+      "estimate": "M",
+      "priority": "P1",
+      "owner": "Mobile + Backend",
+      "uxImpact": "high",
+      "backendImpact": "medium",
+      "securityImpact": "medium",
+      "uiReference": "inbox accionable (E02 pattern)",
+      "securityUxReference": "transparencia categorías; fácil opt-out",
+      "securityGate": {
+        "id": "SG-13",
+        "required": true,
+        "criteria": [
+          "No PII sensible en push body",
+          "Device tokens scoped per user",
+          "Unsubscribe paths"
+        ]
+      },
+      "mappedEntregas": [10, 11]
+    },
+    {
+      "id": 14,
+      "key": "performance",
+      "name": "Performance",
+      "status": "planned",
+      "objective": "Perceived speed: lists, images, query indexes, CDN media.",
+      "scope": "Feed virtualization, image sizing, DB indexes, caching selectivo.",
+      "tasks": [
+        "Profiling Feed/Discover",
+        "Index audit Prisma",
+        "CDN/cache media"
+      ],
+      "modules": ["feed", "discovery", "media", "recommendations"],
+      "dependsOn": [6, 7, 8],
+      "risks": ["Optimizar antes de medir"],
+      "threats": ["T25_dos_expensive_queries"],
+      "mitigations": ["Pagination cursor", "query budgets", "CDN"],
+      "deliverables": ["Perf budget", "index migration if needed"],
+      "acceptance": ["p95 Feed first paint budget definido y medido"],
+      "estimate": "L",
+      "priority": "P1",
+      "owner": "Mobile + Backend",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "medium",
+      "uiReference": "skeletons + optimistic donde aplique",
+      "securityUxReference": "loading no revela datos cross-user",
+      "securityGate": {
+        "id": "SG-14",
+        "required": true,
+        "criteria": [
+          "No N+1 known on hot paths",
+          "Cursor pagination preserved",
+          "Cache no sirve datos privados ajenos"
+        ]
+      },
+      "mappedEntregas": [14]
+    },
+    {
+      "id": 15,
+      "key": "beta_qa",
+      "name": "Beta QA",
+      "status": "in_progress",
+      "objective": "Gates QA: ciclo Discover→Match→Chat→Collab; flags staging; e2e críticos.",
+      "scope": "Prompt 09; A8; checklists; ambientes staging.",
+      "tasks": [
+        "E2E smoke ciclo NSM",
+        "Matrix flags staging",
+        "Regression visual tabs",
+        "Checklist lanzamiento draft"
+      ],
+      "modules": ["all core"],
+      "dependsOn": [6, 7, 8],
+      "risks": ["Beta sin auth WS unificado"],
+      "threats": ["T26_beta_data_leak"],
+      "mitigations": ["Staging isolado", "datos síntéticos", "access control beta"],
+      "deliverables": ["ENTREGA_09", "A8", "QA gates"],
+      "acceptance": [
+        "Smoke cycle green",
+        "Blockers P0 cerrados o waived documentados"
+      ],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "QA + Eng Lead",
+      "uxImpact": "medium",
+      "backendImpact": "medium",
+      "securityImpact": "high",
+      "uiReference": "flujos P0 reales",
+      "securityUxReference": "errores recuperables documentados",
+      "securityGate": {
+        "id": "SG-15",
+        "required": true,
+        "criteria": [
+          "Security checklist parcial pass",
+          "No critical open vulns in beta build",
+          "WS auth plan executed or hard-blocker logged"
+        ]
+      },
+      "mappedEntregas": [9]
+    },
+    {
+      "id": 16,
+      "key": "security_review_pentest",
+      "name": "Security review / penetration testing",
+      "status": "planned",
+      "objective": "Revisión formal: threat model validado, pentest scoped, remediación.",
+      "scope": "Auth, WS, media, RBAC admin, IDOR profiles/chat, rate limits.",
+      "tasks": [
+        "Pentest externos o self-drive checklist OWASP ASVS subset",
+        "Remediar High+",
+        "Re-test"
+      ],
+      "modules": ["auth", "chat", "media", "admin", "trust"],
+      "dependsOn": [10, 15, 7],
+      "risks": ["Hallazgos late"],
+      "threats": ["T09_ws_auth_bypass", "T16_account_takeover", "T27_idor"],
+      "mitigations": ["Fix-before-launch gate", "bug bounty later"],
+      "deliverables": ["Pentest report", "remediation log"],
+      "acceptance": ["0 Critical / High open without executive waiver"],
+      "estimate": "L",
+      "priority": "P0",
+      "owner": "Security",
+      "uxImpact": "low",
+      "backendImpact": "high",
+      "securityImpact": "critical",
+      "uiReference": "Security Center polish",
+      "securityUxReference": "transparencia post-incidente si aplica",
+      "securityGate": {
+        "id": "SG-16",
+        "required": true,
+        "criteria": [
+          "Pentest scoped completed",
+          "High+ remediated or waived",
+          "Secrets rotation verified"
+        ]
+      },
+      "mappedEntregas": [14, 16]
+    },
+    {
+      "id": 17,
+      "key": "production_launch",
+      "name": "Production launch",
+      "status": "planned",
+      "objective": "Release Android (y stores) con observabilidad, backups y runbooks.",
+      "scope": "Prod deploy, monitoring, on-call draft, store listings, kill-switches flags.",
+      "tasks": [
+        "Checklist launch completo",
+        "Backups + restore drill",
+        "Flags kill-switch",
+        "Android preview → production"
+      ],
+      "modules": ["ops", "all"],
+      "dependsOn": [15, 16, 14, 13],
+      "risks": ["Launch sin rollback"],
+      "threats": ["T28_unavailable", "T29_data_loss"],
+      "mitigations": ["Backups", "feature flags", "rollback plan"],
+      "deliverables": ["Prod live", "runbooks"],
+      "acceptance": ["Launch checklist 100% o waivers", "health + alerts live"],
+      "estimate": "XL",
+      "priority": "P0",
+      "owner": "Eng Lead + Ops",
+      "uxImpact": "high",
+      "backendImpact": "high",
+      "securityImpact": "critical",
+      "uiReference": "experiencia P0 estable",
+      "securityUxReference": "recuperación cuenta / soporte",
+      "securityGate": {
+        "id": "SG-17",
+        "required": true,
+        "criteria": [
+          "SG-07..SG-16 satisfied or waived",
+          "Backup restore drill OK",
+          "Incident contact published"
+        ]
+      },
+      "mappedEntregas": [9, 14]
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "Core platform shipped (E01–E07)",
+      "phaseIds": [1, 2, 3, 4, 5, 6],
+      "target": "completed_2026-07"
+    },
+    {
+      "id": "M2",
+      "name": "Hardened beta-ready",
+      "phaseIds": [7, 8, 15],
+      "target": "next"
+    },
+    {
+      "id": "M3",
+      "name": "NSM collaboration OS",
+      "phaseIds": [9, 10],
+      "target": "post_beta"
+    },
+    {
+      "id": "M4",
+      "name": "Growth + jobs + premium",
+      "phaseIds": [11, 12, 13],
+      "target": "post_m3"
+    },
+    {
+      "id": "M5",
+      "name": "Production launch",
+      "phaseIds": [14, 16, 17],
+      "target": "gated_by_security"
+    }
+  ],
+  "blockingRisks": [
+    {
+      "id": "BR-01",
+      "severity": "high",
+      "title": "WebSocket chat auth solo app JWT",
+      "phaseIds": [7, 15],
+      "mitigation": "Unificar verificación con JwtStrategy / Supabase claims en gateway"
+    },
+    {
+      "id": "BR-02",
+      "severity": "high",
+      "title": "Migration creativeIntent puede faltar en Supabase remoto",
+      "phaseIds": [3, 7],
+      "mitigation": "Aplicar SQL supabase/migrations/*creative_intent* y verificar columna"
+    },
+    {
+      "id": "BR-03",
+      "severity": "medium",
+      "title": "Helmet / Swagger ausentes",
+      "phaseIds": [7],
+      "mitigation": "Añadir Helmet en main; montar OpenAPI interno"
+    },
+    {
+      "id": "BR-04",
+      "severity": "medium",
+      "title": "ASI badge prematuro destruye confianza",
+      "phaseIds": [8],
+      "mitigation": "Mantener discoverAsiBadge=false hasta métricas + diseño"
+    }
+  ],
+  "recommendedOrder": [7, 8, 15, 9, 10, 13, 14, 12, 11, 16, 17],
+  "backlogPrioritized": [
+    {
+      "rank": 1,
+      "item": "WS auth parity Supabase",
+      "phase": 7,
+      "priority": "P0"
+    },
+    {
+      "rank": 2,
+      "item": "Apply creativeIntent SQL remoto",
+      "phase": 7,
+      "priority": "P0"
+    },
+    {
+      "rank": 3,
+      "item": "Helmet + security headers",
+      "phase": 7,
+      "priority": "P0"
+    },
+    {
+      "rank": 4,
+      "item": "QA smoke Discover→Match→Chat→Collab",
+      "phase": 15,
+      "priority": "P0"
+    },
+    {
+      "rank": 5,
+      "item": "Swagger / OpenAPI",
+      "phase": 7,
+      "priority": "P1"
+    },
+    {
+      "rank": 6,
+      "item": "Narrative collab OS",
+      "phase": 9,
+      "priority": "P0"
+    },
+    {
+      "rank": 7,
+      "item": "Security Center + trust hardening",
+      "phase": 10,
+      "priority": "P0"
+    },
+    {
+      "rank": 8,
+      "item": "Push notifications + prefs",
+      "phase": 13,
+      "priority": "P1"
+    },
+    {
+      "rank": 9,
+      "item": "Perf budgets Feed/Discover",
+      "phase": 14,
+      "priority": "P1"
+    },
+    {
+      "rank": 10,
+      "item": "Opportunities deep + anti-spam",
+      "phase": 12,
+      "priority": "P1"
+    },
+    {
+      "rank": 11,
+      "item": "Premium / ads flagged",
+      "phase": 11,
+      "priority": "P2"
+    },
+    {
+      "rank": 12,
+      "item": "Pentest + launch",
+      "phase": 16,
+      "priority": "P0"
+    }
+  ],
+  "securityChecklists": {
+    "preBeta": [
+      "SG-07 WS+Helmet",
+      "Throttler verified on auth endpoints",
+      "Admin routes AdminGuard",
+      "Media upload limits + magic bytes",
+      "No secrets in client bundle",
+      "creativeIntent migration verified",
+      "Staging isolated from prod data"
+    ],
+    "preProd": [
+      "Pentest High+ closed",
+      "Backup restore drill",
+      "Incident response contacts",
+      "Dependency audit clean or waived",
+      "CORS prod allowlist only",
+      "Log PII redaction",
+      "Kill-switch flags documented"
+    ]
+  },
+  "launchChecklist": [
+    "Health checks green",
+    "Smoke NSM cycle green",
+    "Android build signed",
+    "Env secrets rotated",
+    "Monitoring alerts wired",
+    "Support + abuse report path live",
+    "Feature flags defaults safe",
+    "Legal/privacy links present",
+    "Rollback plan rehearsed"
+  ],
+  "definitionOfDoneEntrega08": [
+    {
+      "id": "DOD-08-1",
+      "criterion": "madurez_roadmap",
+      "measure": "17 fases con status/securityGate/acceptance en JSON válido"
+    },
+    {
+      "id": "DOD-08-2",
+      "criterion": "cobertura_dependencias",
+      "measure": "dependsOn acíclico; recommendedOrder incluye pendientes P0"
+    },
+    {
+      "id": "DOD-08-3",
+      "criterion": "cobertura_riesgos",
+      "measure": "≥4 blockingRisks con mitigation"
+    },
+    {
+      "id": "DOD-08-4",
+      "criterion": "cobertura_seguridad",
+      "measure": "17 securityGates + threat model v1 + checklists"
+    },
+    {
+      "id": "DOD-08-5",
+      "criterion": "validez_qa_release",
+      "measure": "pnpm validate:roadmap exit 0; handoff Prompt 09"
+    }
+  ]
+}

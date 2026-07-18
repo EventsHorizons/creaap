@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/services/api';
 import { showSafeError } from '@/utils/safeError';
+import { showInteractionFeedback } from '@/stores/interactionFeedbackStore';
 import type { CollaborationInbox, CollaborationItem } from '@creaap/types';
 
 export function useCollaborationInbox() {
@@ -18,10 +19,12 @@ export function useRespondCollaboration() {
         method: 'PATCH',
         body: JSON.stringify({ action }),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, { action }) => {
       queryClient.invalidateQueries({ queryKey: ['collaborations'] });
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      if (action === 'accept') showInteractionFeedback('Colaboración aceptada');
+      else if (action === 'decline') showInteractionFeedback('Solicitud rechazada', 'neutral');
     },
     onError: (e) => showSafeError(e, 'No se pudo actualizar la solicitud'),
   });

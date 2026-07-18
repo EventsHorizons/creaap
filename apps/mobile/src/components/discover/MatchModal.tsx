@@ -4,7 +4,7 @@ import { AppModal } from '@/components/ui/AppModal';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ProfileSummary } from '@creaap/types';
 import { Button } from '../ui/Button';
-import { AppIcon, TabIcons } from '../ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { radius, spacing, typography } from '@/theme';
 import { useTheme } from '@/theme/ThemeContext';
 import type { ColorPalette } from '@/theme/palettes';

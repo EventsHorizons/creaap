@@ -4,9 +4,10 @@ import { RetentionService } from './retention.service';
 import { RetentionNotificationsService } from './retention-notifications.service';
 import { RecommendationsModule } from '../recommendations/recommendations.module';
 import { TrustModule } from '../trust/trust.module';
+import { GrowthModule } from '../growth/growth.module';
 
 @Module({
-  imports: [RecommendationsModule, TrustModule],
+  imports: [RecommendationsModule, TrustModule, GrowthModule],
   controllers: [RetentionController],
   providers: [RetentionService, RetentionNotificationsService],
   exports: [RetentionService],

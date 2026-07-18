@@ -10,7 +10,7 @@ import {
   useWelcomeInteractionPulse,
 } from '@/components/auth/WelcomeWaveBackground';
 import { welcomeMeshContentColors as mesh } from '@/components/auth/welcomeMeshPalette';
-import { AppIcon, TabIcons, type AppIconName } from '@/components/ui/Icon';
+import { AppIcon, TabIcons, type AppIconName } from '@/components/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, layout, fonts, hairlineWidth } from '@/theme';
 import { PRODUCT } from '@/components/register/registerConstants';

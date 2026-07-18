@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Image } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import type { DiscoverCard, FeedPost, RetentionHome } from '@creaap/types';
+import type { DiscoverCard, FeedPost, GrowthDigest, GrowthProgress, RetentionHome } from '@creaap/types';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { MatchReasonHint } from '@/components/discover/MatchReasonHint';
+import { trackGrowthEvent } from '@/hooks/useGrowthEvents';
+import { CareerOsValueCard } from '@/components/premium/CareerOsValueCard';
 
 interface RetentionWelcomeBannerProps {
   home: RetentionHome;
@@ -250,10 +252,86 @@ export function RetentionHomePanel({ home, showWelcome = true, onDismissWelcome 
       {showWelcome ? (
         <RetentionWelcomeBanner home={home} onDismiss={onDismissWelcome} />
       ) : null}
+      {home.progress ? <GrowthProgressCard progress={home.progress} /> : null}
+      <CareerOsValueCard />
       <SuggestedActionsRow actions={home.suggestedActions} />
+      {home.digest ? <GrowthDigestCard digest={home.digest} /> : null}
       <DailyPicksRail profiles={home.dailyPicks.profiles} posts={home.dailyPicks.posts} />
       <SavedHighlightsRail posts={home.savedHighlights} />
       <WeeklyPulseCard pulse={home.weeklyPulse} />
+    </View>
+  );
+}
+
+function GrowthProgressCard({ progress }: { progress: GrowthProgress }) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createProgressStyles(colors), [colors]);
+  const tracked = useRef(false);
+  const next = progress.signals.find((s) => !s.complete);
+
+  useEffect(() => {
+    if (tracked.current) return;
+    tracked.current = true;
+    void trackGrowthEvent('profile_progress_viewed', { score: progress.score });
+  }, [progress.score]);
+
+  return (
+    <View style={styles.wrap} accessibilityLabel={progress.headline}>
+      <Text style={styles.kicker}>Presencia profesional</Text>
+      <Text style={styles.headline}>{progress.headline}</Text>
+      <View style={styles.barTrack}>
+        <View style={[styles.barFill, { width: `${Math.min(100, progress.score)}%` }]} />
+      </View>
+      <Text style={styles.score}>{progress.score}% de señales clave</Text>
+      {next?.route ? (
+        <Pressable
+          onPress={() => router.push(next.route as Href)}
+          accessibilityRole="button"
+          style={styles.cta}
+        >
+          <Text style={styles.ctaLabel}>{next.label}</Text>
+          <Text style={styles.ctaDetail} numberOfLines={2}>
+            {next.detail}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function GrowthDigestCard({ digest }: { digest: GrowthDigest }) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createDigestStyles(colors), [colors]);
+  const tracked = useRef(false);
+
+  useEffect(() => {
+    if (tracked.current) return;
+    tracked.current = true;
+    void trackGrowthEvent('digest_opened', { periodKey: digest.periodKey });
+  }, [digest.periodKey]);
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.title}>{digest.title}</Text>
+      {digest.lines.map((line) => (
+        <Text key={line} style={styles.line}>
+          {line}
+        </Text>
+      ))}
+      {digest.cta ? (
+        <Pressable
+          style={styles.cta}
+          onPress={() => {
+            void trackGrowthEvent('digest_cta_clicked', { route: digest.cta?.route });
+            router.push(digest.cta!.route as Href);
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ctaLabel}>{digest.cta.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -452,6 +530,101 @@ function createPulseStyles(colors: ColorPalette) {
       fontSize: 11,
       color: colors.text.secondary,
       marginTop: 2,
+    },
+  });
+}
+
+function createProgressStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    wrap: {
+      marginHorizontal: spacing.lg,
+      marginBottom: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      backgroundColor: colors.bg.elevated,
+      borderWidth: hairlineWidth,
+      borderColor: colors.border.subtle,
+      gap: 6,
+    },
+    kicker: {
+      ...typography.caption,
+      fontSize: 11,
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
+      color: colors.text.secondary,
+    },
+    headline: {
+      ...typography.bodyMedium,
+      fontFamily: fonts.medium,
+      color: colors.text.primary,
+      lineHeight: 22,
+    },
+    barTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.bg.secondary,
+      overflow: 'hidden',
+      marginTop: 4,
+    },
+    barFill: {
+      height: '100%',
+      backgroundColor: colors.text.primary,
+      borderRadius: 2,
+    },
+    score: {
+      ...typography.caption,
+      color: colors.text.secondary,
+    },
+    cta: {
+      marginTop: 4,
+      gap: 2,
+    },
+    ctaLabel: {
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      color: colors.text.primary,
+      textDecorationLine: 'underline',
+    },
+    ctaDetail: {
+      ...typography.caption,
+      color: colors.text.secondary,
+    },
+  });
+}
+
+function createDigestStyles(colors: ColorPalette) {
+  return StyleSheet.create({
+    wrap: {
+      marginHorizontal: spacing.lg,
+      marginBottom: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: hairlineWidth,
+      borderColor: colors.border.subtle,
+      backgroundColor: colors.bg.secondary,
+      gap: 4,
+    },
+    title: {
+      fontFamily: fonts.medium,
+      fontSize: 14,
+      color: colors.text.primary,
+      marginBottom: 4,
+    },
+    line: {
+      ...typography.caption,
+      color: colors.text.secondary,
+      lineHeight: 18,
+    },
+    cta: {
+      alignSelf: 'flex-start',
+      marginTop: spacing.sm,
+      paddingVertical: 4,
+    },
+    ctaLabel: {
+      fontFamily: fonts.medium,
+      fontSize: 13,
+      color: colors.text.primary,
+      textDecorationLine: 'underline',
     },
   });
 }

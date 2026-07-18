@@ -17,7 +17,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { ProfilePostActionBar } from './ProfilePostActionBar';
 import { PostCommentsSheet } from '@/components/social/PostCommentsSheet';
 import type { ProfileGalleryItem } from './ProfileContentTabs';

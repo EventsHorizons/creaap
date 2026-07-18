@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 import { prisma } from '../../prisma/prisma.service';
 import { SupabaseAuthService } from './supabase-auth.service';
 import { SupabaseSyncService } from './supabase-sync.service';
@@ -25,7 +25,7 @@ export class SupabaseLoginService {
   ) {}
 
   /**
-   * Server-side login: confirms email, signs in with Supabase, syncs Prisma user.
+   * Server-side login: confirms email if needed, signs in with Supabase, syncs Prisma user.
    * Mobile stores returned tokens — no dependency on client-side email links for login.
    */
   async login(
@@ -47,50 +47,146 @@ export class SupabaseLoginService {
     }
 
     const normalized = email.trim().toLowerCase();
-    const authUser = await this.findAuthUserByEmail(admin, normalized);
-    if (!authUser) {
-      throw new UnauthorizedException('No hay cuenta con este email. Regístrate primero.');
-    }
-
-    await this.ensureEmailConfirmed(admin, normalized, password);
-
     const anon = createClient(supabaseUrl, publishableKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    let { data, error } = await anon.auth.signInWithPassword({ email: normalized, password });
-    if (error) {
-      this.logger.debug(`signInWithPassword failed for ${normalized}: ${error.message}`);
-      await this.ensureEmailConfirmed(admin, normalized, password);
-      ({ data, error } = await anon.auth.signInWithPassword({ email: normalized, password }));
-    }
+    try {
+      let { data, error } = await anon.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
 
-    if (error || !data.session?.access_token || !data.session.refresh_token) {
-      throw new UnauthorizedException('Email o contraseña incorrectos');
-    }
+      // Unconfirmed email → admin-confirm then retry once.
+      if (error && /not confirmed|email.*confirm/i.test(error.message)) {
+        await this.ensureEmailConfirmed(admin, normalized, password);
+        ({ data, error } = await anon.auth.signInWithPassword({
+          email: normalized,
+          password,
+        }));
+      }
 
-    const session = data.session;
-    const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
+      // Wrong password / unknown user often comes as invalid credentials.
+      // If Auth returned a hard infrastructure failure, map below.
+      if (error || !data.session?.access_token || !data.session.refresh_token) {
+        if (error && this.isInfraAuthError(error)) {
+          this.throwIfSupabaseUnreachable(error);
+        }
+        const msg = error?.message?.toLowerCase() ?? '';
+        if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
+          throw new UnauthorizedException('Email o contraseña incorrectos');
+        }
+        // Soft existence check only when sign-in failed for other auth reasons
+        const exists = await this.findAuthUserByEmail(admin, normalized);
+        if (!exists) {
+          throw new UnauthorizedException('No hay cuenta con este email. Regístrate primero.');
+        }
+        throw new UnauthorizedException('Email o contraseña incorrectos');
+      }
 
-    await this.otpService.markEmailVerified(normalized);
+      const session = data.session;
+      const authUser: User | null = data.user ?? null;
+      const meta = (authUser?.user_metadata ?? {}) as Record<string, unknown>;
 
-    const dbUser = await prisma.user.findFirst({
-      where: { email: normalized },
-      include: { profile: { include: { reputation: true } } },
-    });
+      await this.otpService.markEmailVerified(normalized);
 
-    const user = dbUser
-      ? toUserSummary(dbUser)
-      : await this.syncService.syncFromBearerToken(`Bearer ${session.access_token}`, {
-          displayName: typeof meta.displayName === 'string' ? meta.displayName : undefined,
-          username: typeof meta.username === 'string' ? meta.username : undefined,
+      let dbUser;
+      try {
+        dbUser = await prisma.user.findFirst({
+          where: { email: normalized },
+          include: { profile: { include: { reputation: true } } },
         });
+      } catch (e) {
+        this.throwIfDatabaseUnreachable(e);
+        throw e;
+      }
 
-    return {
-      user,
-      accessToken: session.access_token,
-      refreshToken: session.refresh_token,
-    };
+      const user = dbUser
+        ? toUserSummary(dbUser)
+        : await this.syncService.syncFromBearerToken(`Bearer ${session.access_token}`, {
+            displayName: typeof meta.displayName === 'string' ? meta.displayName : undefined,
+            username: typeof meta.username === 'string' ? meta.username : undefined,
+          });
+
+      return {
+        user,
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+      };
+    } catch (e) {
+      if (
+        e instanceof UnauthorizedException ||
+        e instanceof ServiceUnavailableException
+      ) {
+        throw e;
+      }
+      this.throwIfSupabaseUnreachable(e);
+      this.throwIfDatabaseUnreachable(e);
+      throw e;
+    }
+  }
+
+  private isInfraAuthError(error: { message?: string; name?: string; status?: number }): boolean {
+    const msg = error.message ?? '';
+    const name = error.name ?? '';
+    return (
+      name.includes('AuthRetryable') ||
+      name.includes('AuthUnknown') ||
+      msg.includes('fetch failed') ||
+      msg.includes('DOCTYPE') ||
+      msg.includes('not valid JSON') ||
+      msg.includes('ENOTFOUND') ||
+      (typeof error.status === 'number' && error.status >= 500)
+    );
+  }
+
+  private throwIfSupabaseUnreachable(error: unknown): never | void {
+    const msg = this.errorText(error);
+    const name = error instanceof Error ? error.name : '';
+    if (
+      name.includes('AuthRetryable') ||
+      name.includes('AuthUnknown') ||
+      msg.includes('fetch failed') ||
+      msg.includes('ENOTFOUND') ||
+      msg.includes('ECONNREFUSED') ||
+      msg.includes('ECONNRESET') ||
+      msg.includes('DOCTYPE') ||
+      msg.includes('not valid JSON') ||
+      msg.includes('521') ||
+      msg.includes('Failed to fetch')
+    ) {
+      throw new ServiceUnavailableException(
+        'Supabase Auth no está disponible (proyecto pausado o sin DNS). Restaura el proyecto en el dashboard y reintenta.',
+      );
+    }
+  }
+
+  private throwIfDatabaseUnreachable(error: unknown): never | void {
+    const msg = this.errorText(error);
+    if (
+      msg.includes('ENOTFOUND') ||
+      msg.includes('tenant/user') ||
+      msg.includes("Can't reach database") ||
+      msg.includes('does not exist in the current database') ||
+      msg.includes('P1001') ||
+      msg.includes('P1017') ||
+      msg.includes('P2022')
+    ) {
+      throw new ServiceUnavailableException(
+        'Base de datos desincronizada o no disponible. Aplica migraciones pendientes (p. ej. Profile.creativeIntent) y reintenta.',
+      );
+    }
+  }
+
+  private errorText(error: unknown): string {
+    if (!(error instanceof Error)) return String(error);
+    const cause =
+      'cause' in error && error.cause instanceof Error
+        ? ` ${error.cause.message}`
+        : error.cause
+          ? ` ${String(error.cause)}`
+          : '';
+    return `${error.name} ${error.message}${cause}`;
   }
 
   private async ensureEmailConfirmed(

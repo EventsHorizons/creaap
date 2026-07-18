@@ -6,7 +6,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { Chip } from '@/components/ui/Chip';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import {
   SEARCH_CATEGORIES,
   SEARCH_POPULAR_TAGS,

@@ -24,6 +24,10 @@ export interface MatchReason {
 export interface ScoredProfile {
   profileId: string;
   score: number;
+  /**
+   * Compatibilidad viewer ↔ creator (0–99).
+   * No es Artist Signature Index (ASI). Ver `@creaap/types` → ArtistSignatureIndex.
+   */
   affinityScore: number;
   reasons: MatchReason[];
 }
@@ -31,6 +35,10 @@ export interface ScoredProfile {
 export interface ScoredPost {
   postId: string;
   score: number;
+  /**
+   * Compatibilidad viewer ↔ post/author (0–99).
+   * No es ASI — no usar como badge de “talento integral”.
+   */
   affinityScore: number;
   reasons: MatchReason[];
 }

@@ -128,6 +128,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // Clear app session first so UI leaves auth screens even if network hangs.
+    set({ user: null, onboardingCompleted: false, isHydrated: true });
+
     await supabaseSignOut().catch(() => undefined);
     const refreshToken = await getRefreshToken();
     if (refreshToken) {

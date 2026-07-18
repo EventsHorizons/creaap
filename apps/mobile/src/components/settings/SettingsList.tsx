@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, Switch } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, hairlineWidth, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon, type CursorIconName } from '@/components/ui/Icon';
+import { AppIcon, type CursorIconName } from '@/components/icons';
 import { wrapPressForWeb } from '@/utils/webA11y';
 
 interface SettingsRowProps {

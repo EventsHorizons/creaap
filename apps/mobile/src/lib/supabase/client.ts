@@ -2,6 +2,14 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { getSupabaseClient } from '@creaap/supabase';
 import { supabaseEnv } from './env';
+import {
+  clearLocalSupabaseAuthStorageSyncIfHostWasDown,
+  ensureSupabaseBootstrapped,
+  markSupabaseHostReachable,
+} from './sessionBootstrap';
+
+// Prevent GoTrue refresh loops on web reload when last boot marked host down.
+clearLocalSupabaseAuthStorageSyncIfHostWasDown();
 
 const supabaseStorage = {
   getItem: async (key: string) => {
@@ -26,10 +34,26 @@ const supabaseStorage = {
   },
 };
 
+let authHostReachable: boolean | null = null;
+
+export async function refreshSupabaseHostStatus(): Promise<boolean> {
+  const { reachable } = await ensureSupabaseBootstrapped();
+  authHostReachable = reachable;
+  return reachable;
+}
+
+/** Call after Nest login succeeds so setSession uses a live client. */
+export function unlockSupabaseHostAfterLogin(): void {
+  authHostReachable = true;
+  markSupabaseHostReachable();
+}
+
 export function getSupabase() {
+  const autoRefresh = authHostReachable !== false;
   const client = getSupabaseClient(supabaseEnv, {
     storage: supabaseStorage,
     detectSessionInUrl: Platform.OS === 'web',
+    autoRefreshToken: autoRefresh,
   });
   if (!client) {
     throw new Error(

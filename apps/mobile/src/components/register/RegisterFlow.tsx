@@ -33,6 +33,7 @@ import { uploadMedia } from '@/services/upload';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, fonts } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
+import { isSceluFeatureEnabled } from '@/config/features';
 import { getSafeErrorMessage } from '@/utils/safeError';
 
 interface RegisterFlowProps {
@@ -182,6 +183,11 @@ export function RegisterFlow({ minStep, maxStep, onExit }: RegisterFlowProps) {
     setSubmitting(true);
     setError('');
     try {
+      if (isSceluFeatureEnabled('extendedOnboardingIntent')) {
+        router.replace('/(onboarding)/intent' as Href);
+        return;
+      }
+
       let avatarUrl: string | undefined;
       if (draft.avatarUri) {
         try {

@@ -20,7 +20,7 @@ import { spacing, typography, radius, hairlineWidth } from '@/theme';
 import { pointerEventsBoxNone } from '@/theme/pointer-events';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { usePostComments, useAddComment } from '@/hooks/useSocial';
 import { fireInteractionHaptic } from '@/interactions/interactionRules';
 import type { PostComment } from '@creaap/types';

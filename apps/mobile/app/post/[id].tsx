@@ -47,7 +47,6 @@ function PostDetailContent() {
     if (!post) return;
     const prev = saved;
     const next = !prev;
-    await fireInteractionHaptic('save');
     setSaved(next);
     savePost.mutate({ postId: post.id, save: next }, { onError: () => setSaved(prev) });
   }, [post, saved, savePost]);

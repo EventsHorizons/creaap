@@ -16,7 +16,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
 import { IconButton } from '@/components/ui/IconButton';
-import { AppIcon, TabIcons } from '@/components/ui/Icon';
+import { AppIcon, TabIcons } from '@/components/icons';
 import { formatCount } from './constants';
 import { useFollowers, useFollowing, useCollaborations } from '@/hooks/useSocial';
 import type { CollaborationItem, ProfileSummary } from '@creaap/types';

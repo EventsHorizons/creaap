@@ -5,7 +5,7 @@ import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeContext';
 import { spacing, typography, radius, hairlineWidth } from '@/theme';
 import type { ColorPalette } from '@/theme/palettes';
-import { AppIcon } from '@/components/ui/Icon';
+import { AppIcon } from '@/components/icons';
 
 interface ProfileTrustMenuProps {
   visible: boolean;

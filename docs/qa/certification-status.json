@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "product": "Scelu",
+  "displayBrand": "Creaap",
+  "entrega": 9,
+  "status": "partial",
+  "updatedAt": "2026-07-15",
+  "summary": "Plataforma parcialmente certificada para beta privada controlada. Beta pública y producción bloqueadas hasta cerrar BR-01 (WS auth) y checklist pre-beta SG-07.",
+  "certifiedAt": null,
+  "betaPrivate": {
+    "allowed": true,
+    "conditions": [
+      "Cohorte cerrada",
+      "Flags ASI badge off",
+      "Chat: prefer app JWT o documentar limitación Supabase WS",
+      "Staging aislado de prod"
+    ]
+  },
+  "betaPublic": {
+    "allowed": false,
+    "blockedBy": ["BR-01", "SG-07 Helmet", "QA smoke live cycle incompleto sin staging permanente"]
+  },
+  "production": {
+    "allowed": false,
+    "blockedBy": ["SG-16 pentest", "BR-01", "launch checklist"]
+  },
+  "blockingIssues": [
+    {
+      "id": "BR-01",
+      "severity": "high",
+      "title": "WebSocket chat auth solo app JWT",
+      "waiverFor": "partial_cert_beta_private"
+    },
+    {
+      "id": "BR-02",
+      "severity": "high",
+      "title": "Verificar migration creativeIntent en remoto",
+      "waiverFor": "partial_if_column_exists_or_flag_off"
+    },
+    {
+      "id": "BR-03",
+      "severity": "medium",
+      "title": "Helmet / Swagger ausentes"
+    }
+  ],
+  "passedGates": [
+    "validate:roadmap",
+    "validate:security-gates",
+    "e2e static security",
+    "Throttler + ValidationPipe + CORS",
+    "ASI badge default off",
+    "AdminGuard present"
+  ],
+  "dod09": {
+    "criticalFlowsCoverage": "documented_in_A8_P0",
+    "securityCoverage": "static_e2e_plus_threat_model",
+    "performanceCoverage": "checklist_manual_A8",
+    "a11yCoverage": "checklist_manual_A8",
+    "betaReadiness": "partial_private_only"
+  },
+  "nextEntrega": 10,
+  "nextPrompt": "Growth / Retención 2.0"
+}
