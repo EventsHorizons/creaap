@@ -5,13 +5,17 @@
 - `User`, `Profile`, `Post`, `Swipe`, `Match`, `Conversation`, `Message`
 - `Collaboration`, `Collection`, `Notification`
 
-## Entidades Scelu 2.0 (por implementar)
+## Entidades Scelu 2.0 / 3.0
 
-### CreativeIntent
+> Autoridad de dominio: [`SCELU_3_PRODUCT_BLUEPRINT.md`](./SCELU_3_PRODUCT_BLUEPRINT.md) §5–§9.  
+> Eventos canónicos: PascalCase en Blueprint; aliases legacy abajo.
 
-Huella creativa — ver `CreativeIntentProfile` en `packages/types/src/scelu.ts`.
+### CreativeIntent / CreativeDNA — **implementado** (E05)
 
-Campos: disciplina, rol, experiencia, territorio, objetivos, formatos, disponibilidad, señales negativas, `schemaVersion`.
+Huella creativa — `CreativeIntentProfile` en `packages/types/src/scelu.ts`.  
+Persistencia: `Profile.creativeIntent` JSONB · API: `/creative-identity/*`.
+
+Campos: disciplina, rol, experiencia, territorio, objetivos, formatos, disponibilidad, señales negativas, `schemaVersion`, seeds, `asiSeedScore?` (≠ ASI).
 
 ### CollaborationStory (StoryGraph)
 

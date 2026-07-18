@@ -9,7 +9,8 @@
 export const PRODUCT_IDENTITY = {
   displayName: 'Creaap',
   internalName: 'Scelu',
-  version: '2.0',
+  /** Product Blueprint normativo: docs/architecture/SCELU_3_PRODUCT_BLUEPRINT.md */
+  version: '3.0',
   market: 'LATAM',
 } as const;
 

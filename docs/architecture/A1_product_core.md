@@ -1,8 +1,12 @@
 # A1 — Product Core
 
-**Actualizado:** Entrega 01 (2026-07-15)  
+**Actualizado:** Entrega 01 (2026-07-15) · alineado Blueprint 3.0 (2026-07-18)  
 **Constitución:** `docs/prompts/00.md`  
+**Blueprint normativo:** [`SCELU_3_PRODUCT_BLUEPRINT.md`](./SCELU_3_PRODUCT_BLUEPRINT.md) **v3.1.0**  
 **Informe:** [`ENTREGA_01.md`](./ENTREGA_01.md)
+
+> Categoría canónica (3.0): **Creative Professional Operating System**.  
+> Un solo Core Loop: Intent → Discover → Evidence → Trust → Connect → Collaborate → Publish → Reputation → Opportunity.
 
 ## Visión
 
