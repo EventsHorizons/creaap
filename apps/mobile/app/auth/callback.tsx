@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { Screen } from '@/components/ui/ScreenHeader';
-import { Button } from '@/components/ui/Button';
-import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography } from '@/theme';
-import type { ColorPalette } from '@/theme/palettes';
+import { Screen } from '@design-system/components/ScreenHeader';
+import { Button } from '@design-system/components/Button';
+import { useTheme } from '@design-system/theme/ThemeContext';
+import { spacing, typography } from '@design-system/theme';
+import type { ColorPalette } from '@design-system/theme/palettes';
 import { handleAuthCallbackUrl } from '@/lib/supabase/authCallback';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore } from '@features/authentication/infrastructure/state/authStore';
 
 /** Supabase email links land here (web + deep link). */
 export default function AuthCallbackScreen() {
@@ -63,7 +63,7 @@ export default function AuthCallbackScreen() {
       {error ? (
         <View style={styles.center}>
           <Text style={styles.error}>{error}</Text>
-          <Button title="Ir al login" variant="dark" onPress={() => router.replace('/(auth)/login')} />
+          <Button title="Ir al login" variant="primary" onPress={() => router.replace('/(auth)/login')} />
         </View>
       ) : null}
     </Screen>

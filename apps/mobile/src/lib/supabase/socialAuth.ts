@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
-import { API_URL } from '@/config/api';
+import { API_URL } from '@core/config/api';
 import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 import type { UserSummary } from '@creaap/types';
 import { getSupabase, supabaseGetAccessToken } from './client';

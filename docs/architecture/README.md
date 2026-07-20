@@ -6,6 +6,8 @@
 **Arquitectura de sistema:** [`SCELU_3_SYSTEM_ARCHITECTURE.md`](./SCELU_3_SYSTEM_ARCHITECTURE.md) **v1.0.0**  
 **AI Platform (Creative Intelligence Engine):** [`SCELU_3_AI_PLATFORM.md`](./SCELU_3_AI_PLATFORM.md) **v1.1.0**  
 **Implementation Playbook (Cursor AI):** [`SCELU_3_IMPLEMENTATION_PLAYBOOK.md`](./SCELU_3_IMPLEMENTATION_PLAYBOOK.md) **v1.0.0**  
+**Frontend Architecture (Feature First):** [`SCELU_3_FRONTEND_ARCHITECTURE.md`](./SCELU_3_FRONTEND_ARCHITECTURE.md) **v1.2.0**  
+**Design System (Visual Language):** [`SCELU_3_DESIGN_SYSTEM.md`](./SCELU_3_DESIGN_SYSTEM.md) **v1.2.0**  
 
 Derivan de la [Product Constitution](../prompts/00.md) y Entregas 01–13.  
 La IA **potencia** el Core Loop; no lo reemplaza ni maximiza dwell.  

@@ -19,15 +19,16 @@ import {
   JetBrainsMono_400Regular,
   JetBrainsMono_500Medium,
 } from '@expo-google-fonts/jetbrains-mono';
-import { useAuthStore, initAuthSessionHandler } from '@/stores/authStore';
+import { useAuthStore, initAuthSessionHandler } from '@features/authentication/infrastructure/state/authStore';
 import { preloadSupabaseAuthStatus } from '@/lib/supabase/authMode';
 import { ensureSupabaseBootstrapped } from '@/lib/supabase/sessionBootstrap';
 import { refreshSupabaseHostStatus } from '@/lib/supabase/client';
-import { useSupabaseAuthListener } from '@/hooks/useSupabaseAuth';
-import { useAuthDeepLink } from '@/hooks/useAuthDeepLink';
-import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
-import { ExperienceProvider } from '@/components/experience/ExperienceProvider';
-import { useWebStackA11yFix } from '@/hooks/useWebStackA11yFix';
+import { useSupabaseAuthListener } from '@features/authentication/infrastructure/queries/useSupabaseAuth';
+import { useAuthDeepLink } from '@features/authentication/infrastructure/queries/useAuthDeepLink';
+import { ThemeProvider, useTheme } from '@design-system/theme/ThemeContext';
+import { ExperienceProvider } from '@/core/providers/ExperienceProvider';
+import { ToastHost } from '@design-system/components/Toast';
+import { useWebStackA11yFix } from '@shared/hooks/useWebStackA11yFix';
 import React from 'react';
 
 if (Platform.OS !== 'web') {
@@ -103,6 +104,7 @@ function RootNavigator() {
         <Stack.Screen name="library" options={{ animation: 'slide_from_right', presentation: 'card' }} />
         <Stack.Screen name="post/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
+        {__DEV__ ? <Stack.Screen name="storybook" options={{ animation: 'fade' }} /> : null}
       </Stack>
     </GestureHandlerRootView>
   );
@@ -168,6 +170,7 @@ export default function RootLayout() {
           <ThemeProvider>
             <ExperienceProvider>
               <RootNavigator />
+              <ToastHost />
             </ExperienceProvider>
           </ThemeProvider>
         </QueryClientProvider>

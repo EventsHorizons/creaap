@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { resetSupabaseClient } from '@creaap/supabase';
-import { API_URL } from '@/config/api';
+import { API_URL } from '@core/config/api';
 import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 import { isSupabaseEnabled, supabaseEnv } from './env';
 

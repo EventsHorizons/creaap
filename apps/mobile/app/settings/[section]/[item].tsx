@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
-import { Screen, ScreenHeader } from '@/components/ui/ScreenHeader';
-import { RequireAuth } from '@/components/auth/RequireAuth';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { getSettingsItem, getSettingsSection, LEGAL_DOCUMENTS } from '@/components/settings/settingsConfig';
-import { ExperienceSpeedDetail } from '@/components/settings/detail/ExperienceSpeedDetail';
-import { EditProfileDetail } from '@/components/settings/detail/EditProfileDetail';
-import { AccountInfoDetail } from '@/components/settings/detail/AccountInfoDetail';
-import { PrivacyDetail } from '@/components/settings/detail/PrivacyDetail';
+import { Screen, ScreenHeader } from '@design-system/components/ScreenHeader';
+import { RequireAuth } from '@features/authentication/presentation/components/RequireAuth';
+import { EmptyState } from '@design-system/components/EmptyState';
+import { getSettingsItem, getSettingsSection, LEGAL_DOCUMENTS } from '@features/settings/presentation/components/settingsConfig';
+import { ExperienceSpeedDetail } from '@features/settings/presentation/components/detail/ExperienceSpeedDetail';
+import { EditProfileDetail } from '@features/settings/presentation/components/detail/EditProfileDetail';
+import { AccountInfoDetail } from '@features/settings/presentation/components/detail/AccountInfoDetail';
+import { PrivacyDetail } from '@features/settings/presentation/components/detail/PrivacyDetail';
 import {
   EmptyListDetail,
   FaqDetail,
@@ -18,9 +18,10 @@ import {
   LegalDocumentDetail,
   ReportProblemDetail,
   ThemeDetail,
-} from '@/components/settings/detail/SettingsDetailViews';
-import { BlockedUsersDetail } from '@/components/settings/detail/BlockedUsersDetail';
-import { spacing } from '@/theme';
+} from '@features/settings/presentation/components/detail/SettingsDetailViews';
+import { BlockedUsersDetail } from '@features/settings/presentation/components/detail/BlockedUsersDetail';
+import { SettingsContentFrame } from '@features/settings/presentation/components/SettingsContentFrame';
+import { layout } from '@design-system/theme';
 
 const EMPTY_LIST_COPY: Record<string, { title: string; description: string }> = {
   blocks: {
@@ -160,7 +161,7 @@ export default function SettingsItemScreen() {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        scroll: { paddingBottom: spacing['2xl'] },
+        scroll: { paddingBottom: layout.space['2xl'] },
       }),
     [],
   );
@@ -193,7 +194,9 @@ export default function SettingsItemScreen() {
           backFallback={backHref}
         />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <SettingsItemContent sectionId={section!} itemId={item!} />
+          <SettingsContentFrame>
+            <SettingsItemContent sectionId={section!} itemId={item!} />
+          </SettingsContentFrame>
         </ScrollView>
       </Screen>
     </RequireAuth>

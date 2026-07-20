@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Screen, ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography } from '@/theme';
-import type { ColorPalette } from '@/theme/palettes';
+import { Screen, ScreenHeader } from '@design-system/components/ScreenHeader';
+import { Input } from '@design-system/components/Input';
+import { Button } from '@design-system/components/Button';
+import { useTheme } from '@design-system/theme/ThemeContext';
+import { spacing, typography } from '@design-system/theme';
+import type { ColorPalette } from '@design-system/theme/palettes';
 import { getSupabase } from '@/lib/supabase/client';
-import { getSafeErrorMessage } from '@/utils/safeError';
+import { getSafeErrorMessage } from '@shared/utils/safeError';
 
 /** Supabase recovery flow — user arrives here from email link with active session. */
 export default function SupabaseResetPasswordScreen() {
@@ -58,7 +58,7 @@ export default function SupabaseResetPasswordScreen() {
             large
           />
           {done ? (
-            <Button title="Ir al login" variant="dark" onPress={() => router.replace('/(auth)/login')} />
+            <Button title="Ir al login" variant="primary" onPress={() => router.replace('/(auth)/login')} />
           ) : (
             <View style={styles.form}>
               <Input
@@ -76,7 +76,7 @@ export default function SupabaseResetPasswordScreen() {
                 autoComplete="password-new"
               />
               {error ? <Text style={styles.error}>{error}</Text> : null}
-              <Button title="Guardar contraseña" onPress={handleSubmit} loading={loading} variant="dark" />
+              <Button title="Guardar contraseña" onPress={handleSubmit} loading={loading} variant="primary" />
             </View>
           )}
         </ScrollView>

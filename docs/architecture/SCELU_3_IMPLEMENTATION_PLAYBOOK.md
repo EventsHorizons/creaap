@@ -196,15 +196,21 @@ apps/api/src/
   prisma/ → apps/api/prisma/schema.prisma
 
 apps/mobile/
-  app/                        # Expo Router screens
+  app/                        # Expo Router — thin re-exports
   src/
-    components/<domain>/
-    hooks/
-    stores/                   # Zustand
-    services/                 # apiFetch, socket
-    config/                   # product, features, modules
-    theme/
+    core/                     # API, config, navigation
+    design-system/            # theme tokens + (future ui primitives)
+    shared/                   # cross-feature utils
+    features/                 # Feature First modules
+      discover/               # PILOT — migrated
+    components/               # legacy domain UI (migrating → features)
+    hooks/                    # legacy (migrating → features/*/infrastructure)
+    stores/                   # legacy client state
     lib/supabase/
+    theme/                    # shim → design-system/theme
+    services/                 # shim → core/api
+    config/                   # shim → core/config
+    utils/                    # shim → shared/utils
 
 packages/types/src/           # contratos compartidos
 plus/scelu-plus-v2.json
@@ -212,7 +218,7 @@ docs/architecture/            # Blueprint, System, Playbook
 supabase/migrations/
 ```
 
-**Regla:** una task no crea un segundo árbol paralelo (`src/features` duplicando `components`).
+**Regla (FE-ADR-001):** el target mobile es `src/features/` Feature First. Durante migración, **mover** dominios desde `components/` (no duplicar). Shims re-export en rutas legacy hasta fase de limpieza. Ver [`SCELU_3_FRONTEND_ARCHITECTURE.md`](./SCELU_3_FRONTEND_ARCHITECTURE.md).
 
 ---
 

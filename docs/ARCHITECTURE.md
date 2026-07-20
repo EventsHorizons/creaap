@@ -4,6 +4,8 @@
 > - Dominio: [`architecture/SCELU_3_PRODUCT_BLUEPRINT.md`](./architecture/SCELU_3_PRODUCT_BLUEPRINT.md)  
 > - Sistema: [`architecture/SCELU_3_SYSTEM_ARCHITECTURE.md`](./architecture/SCELU_3_SYSTEM_ARCHITECTURE.md)  
 > - IA (Creative Intelligence Engine): [`architecture/SCELU_3_AI_PLATFORM.md`](./architecture/SCELU_3_AI_PLATFORM.md)  
+> - Frontend (Feature First): [`architecture/SCELU_3_FRONTEND_ARCHITECTURE.md`](./architecture/SCELU_3_FRONTEND_ARCHITECTURE.md)  
+> - Design System (Visual Language): [`architecture/SCELU_3_DESIGN_SYSTEM.md`](./architecture/SCELU_3_DESIGN_SYSTEM.md)  
 > Este archivo describe el **estado actual del monorepo** (strangler fase MVP). No redefine el dominio.
 
 ## Monorepo

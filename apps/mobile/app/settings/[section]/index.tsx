@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Screen, ScreenHeader } from '@/components/ui/ScreenHeader';
-import { RequireAuth } from '@/components/auth/RequireAuth';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { SettingsSectionItems } from '@/components/settings/SettingsSectionItems';
-import { getSettingsSection } from '@/components/settings/settingsConfig';
+import { Screen, ScreenHeader } from '@design-system/components/ScreenHeader';
+import { RequireAuth } from '@features/authentication/presentation/components/RequireAuth';
+import { EmptyState } from '@design-system/components/EmptyState';
+import { SettingsSectionItems } from '@features/settings/presentation/components/SettingsSectionItems';
+import { getSettingsSection } from '@features/settings/presentation/components/settingsConfig';
 import type { Href } from 'expo-router';
-import { spacing } from '@/theme';
+import { SettingsContentFrame } from '@features/settings/presentation/components/SettingsContentFrame';
+import { layout } from '@design-system/theme';
 
 export default function SettingsSectionScreen() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function SettingsSectionScreen() {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        scroll: { paddingBottom: spacing['2xl'], paddingTop: spacing.sm },
+        scroll: { paddingBottom: layout.space['2xl'], paddingTop: layout.space.sm },
       }),
     [],
   );
@@ -48,7 +49,9 @@ export default function SettingsSectionScreen() {
           backFallback={'/settings' as Href}
         />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <SettingsSectionItems section={section} />
+          <SettingsContentFrame>
+            <SettingsSectionItems section={section} />
+          </SettingsContentFrame>
         </ScrollView>
       </Screen>
     </RequireAuth>

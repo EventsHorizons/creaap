@@ -1,4 +1,4 @@
-import { API_URL } from '@/config/api';
+import { API_URL } from '@core/config/api';
 import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 import { isSupabaseEnabled as isSupabaseClientConfigured } from './env';
 

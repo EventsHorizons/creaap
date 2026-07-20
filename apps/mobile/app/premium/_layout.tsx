@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { useTheme } from '@/theme/ThemeContext';
+import { useTheme } from '@design-system/theme/ThemeContext';
 
 export default function PremiumLayout() {
   const { colors } = useTheme();

@@ -9,4 +9,4 @@ export {
   PRODUCT_IDENTITY,
   NORTH_STAR,
   PRODUCT_PRINCIPLES,
-} from '@/config/product';
+} from '@core/config/product';

@@ -11,11 +11,14 @@
     "web": "expo start --web",
     "lint": "tsc --noEmit",
     "build": "tsc --noEmit",
+    "test": "tsx --test src/**/*.test.ts",
     "export:web": "expo export -p web",
     "start:lan": "expo start --lan --clear",
     "start:tunnel": "expo start --tunnel",
     "prebuild:android": "expo prebuild --platform android --clean",
-    "build:android:preview": "powershell -ExecutionPolicy Bypass -File ../../scripts/build-android-preview.ps1"
+    "build:android:preview": "powershell -ExecutionPolicy Bypass -File ../../scripts/build-android-preview.ps1",
+    "storybook": "expo start --clear",
+    "storybook:generate": "sb-rn-get-stories"
   },
   "dependencies": {
     "@babel/runtime": "^7.29.7",
@@ -68,6 +71,12 @@
     "expo-build-properties": "^0.13.3",
     "react-refresh": "^0.14.2",
     "serve": "^14.2.6",
-    "typescript": "^5.7.2"
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "babel-plugin-module-resolver": "^5.0.2",
+    "@storybook/react-native": "9.1.4",
+    "@storybook/addon-ondevice-controls": "9.1.4",
+    "@storybook/addon-ondevice-actions": "9.1.4",
+    "storybook": "9.1.4"
   }
 }

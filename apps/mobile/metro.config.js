@@ -32,11 +32,17 @@ config.resolver.extraNodeModules = {
   'react-native-svg': resolvePackage('react-native-svg'),
 };
 
+const storybookNativeEnabled = process.env.EXPO_PUBLIC_STORYBOOK_NATIVE === 'true';
+
 const blockList = config.resolver.blockList;
 const extraBlocks = [
   /apps[\\/]api[\\/]dist[\\/].*/,
   /[\\/]\\.git[\\/].*/,
 ];
+if (!storybookNativeEnabled) {
+  extraBlocks.push(/[\\/]\.rnstorybook[\\/].*/);
+  extraBlocks.push(/\.stories\.(tsx?|jsx?)$/);
+}
 config.resolver.blockList = Array.isArray(blockList)
   ? [...blockList, ...extraBlocks]
   : extraBlocks;
@@ -53,5 +59,18 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   return context.resolveRequest(context, moduleName, platform);
 };
+
+if (storybookNativeEnabled) {
+  try {
+    const { generate } = require('@storybook/react-native/scripts/generate');
+    generate({ configPath: path.resolve(projectRoot, '.rnstorybook') });
+    config.transformer.unstable_allowRequireContext = true;
+    if (!config.resolver.sourceExts.includes('mjs')) {
+      config.resolver.sourceExts.push('mjs');
+    }
+  } catch (error) {
+    console.warn('[metro] Storybook generate skipped:', error?.message ?? error);
+  }
+}
 
 module.exports = config;

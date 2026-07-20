@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { RequireGuest } from '@/components/auth/RequireAuth';
+import { RequireGuest } from '@features/authentication/presentation/components/RequireAuth';
 
 export default function AuthLayout() {
   return (

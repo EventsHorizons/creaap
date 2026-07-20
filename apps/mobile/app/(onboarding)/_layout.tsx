@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { RequireOnboarding } from '@/components/auth/RequireAuth';
+import { RequireOnboarding } from '@features/authentication/presentation/components/RequireAuth';
 
 export default function OnboardingLayout() {
   return (

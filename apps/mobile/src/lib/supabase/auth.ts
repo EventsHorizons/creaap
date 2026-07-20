@@ -1,6 +1,6 @@
 import type { UserSummary } from '@creaap/types';
 
-import { API_URL } from '@/config/api';
+import { API_URL } from '@core/config/api';
 
 import { fetchWithTimeout, withTimeout } from '@/lib/fetchWithTimeout';
 
